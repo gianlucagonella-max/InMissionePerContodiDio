@@ -1,0 +1,51 @@
+<%- include("partials/header", { title, user }) %>
+<section class="cards">
+  <article>
+    <h3>Entrate</h3>
+    <p><%= formatEuro(totals.entrate) %></p>
+  </article>
+  <article>
+    <h3>Uscite</h3>
+    <p><%= formatEuro(totals.uscite) %></p>
+  </article>
+  <article>
+    <h3>Saldo complessivo</h3>
+    <p><%= formatEuro(totals.saldo) %></p>
+  </article>
+  <article>
+    <h3>Totale spese famiglie</h3>
+    <p><%= formatEuro(totalFamilyExpenses) %></p>
+  </article>
+</section>
+
+<section>
+  <h2>Snapshot anno 2027</h2>
+  <p>Saldo al 01/01/2027: <strong><%= formatEuro(snapshotStart) %></strong></p>
+  <p>Saldo al 31/12/2027: <strong><%= formatEuro(snapshotEnd) %></strong></p>
+  <p>Movimento anno: <strong><%= formatEuro(yearMovement || 0) %></strong></p>
+</section>
+
+<section>
+  <h2>Saldo famiglie</h2>
+  <p>
+    Il saldo famiglia rappresenta solo la somma delle spese registrate per ogni
+    famiglia.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Famiglia</th>
+        <th>Spese registrate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% balances = familyBalances || [] %> <% balances.forEach((row) => { %>
+      <tr>
+        <td><%= row.name %></td>
+        <td><%= formatEuro(row.total_expense_cents) %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+<%- include("partials/footer") %>

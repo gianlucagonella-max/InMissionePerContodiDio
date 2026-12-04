@@ -1,0 +1,61 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Inserisci movimento</h2>
+  <% if (user.role === "modifica") { %>
+  <form action="/movimenti" method="post" class="grid-form">
+    <label>Nome voce <input type="text" name="name" required /></label>
+    <label
+      >Entrata/Uscita
+      <select name="kind" required>
+        <option value="entrata">Entrata</option>
+        <option value="uscita">Uscita</option>
+      </select>
+    </label>
+    <label>Data evento <input type="date" name="event_date" required /></label>
+    <label>Descrizione <input type="text" name="description" /></label>
+    <label>Importo (€) <input type="number" name="amount" step="0.01" required /></label>
+    <label
+      >Categoria
+      <select name="category_id" required>
+        <% categories.forEach((category) => { %>
+        <option value="<%= category.id %>"><%= category.kind %> - <%= category.name %></option>
+        <% }) %>
+      </select>
+    </label>
+    <button type="submit">Registra movimento</button>
+  </form>
+  <% } else { %>
+  <p>Profilo consultazione: inserimento non consentito.</p>
+  <% } %>
+</section>
+
+<section>
+  <h2>Storico movimenti</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Nome voce</th>
+        <th>Tipo</th>
+        <th>Data evento</th>
+        <th>Descrizione</th>
+        <th>Categoria</th>
+        <th>Importo</th>
+        <th>Data inserimento</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% movements.forEach((movement) => { %>
+      <tr>
+        <td><%= movement.name %></td>
+        <td><%= movement.kind %></td>
+        <td><%= movement.event_date %></td>
+        <td><%= movement.description %></td>
+        <td><%= movement.category_name %></td>
+        <td><%= formatEuro(movement.amount_cents) %></td>
+        <td><%= movement.inserted_at %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+<%- include("partials/footer") %>
