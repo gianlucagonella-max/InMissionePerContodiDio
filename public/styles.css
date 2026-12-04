@@ -96,6 +96,7 @@ a {
   gap: 0.95rem;
   max-width: 1100px;
   margin: 0 auto;
+  padding-right: 5.5rem;
 }
 
 .brand-mark {
@@ -184,8 +185,17 @@ main {
 }
 
 .logout-form {
-  max-width: 1100px;
-  margin: 0.85rem auto 0;
+  position: absolute;
+  top: 1.15rem;
+  right: 1.35rem;
+  margin: 0;
+  z-index: 1;
+}
+
+.logout-form button {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
 }
 
 button,
@@ -519,6 +529,12 @@ tbody tr:hover {
 
   .topbar-main {
     align-items: flex-start;
+    padding-right: 4.75rem;
+  }
+
+  .logout-form {
+    top: 1rem;
+    right: 1rem;
   }
 
   .brand-mark {

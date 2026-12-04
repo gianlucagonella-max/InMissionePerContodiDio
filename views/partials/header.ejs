@@ -17,19 +17,19 @@
         </div>
       </div>
       <% if (user) { %>
+      <form action="/logout" method="post" class="logout-form">
+        <button type="submit">Esci</button>
+      </form>
       <p class="user-badge">
         Accesso: <strong><%= user.username %></strong> (<%= user.role %>)
       </p>
       <nav class="main-nav" aria-label="Navigazione principale">
         <a class="<%= currentPath === '/' ? 'active' : '' %>" href="/">Dashboard</a>
         <a class="<%= currentPath === '/movimenti' ? 'active' : '' %>" href="/movimenti">Movimenti</a>
-        <a class="<%= currentPath === '/categorie' ? 'active' : '' %>" href="/categorie">Categorie</a>
         <a class="<%= currentPath === '/famiglie' ? 'active' : '' %>" href="/famiglie">Famiglie</a>
         <a class="<%= currentPath === '/snapshot-banca' ? 'active' : '' %>" href="/snapshot-banca">Snapshot banca/cassa</a>
+        <a class="<%= currentPath === '/categorie' ? 'active' : '' %>" href="/categorie">Categorie</a>
       </nav>
-      <form action="/logout" method="post" class="logout-form">
-        <button type="submit">Esci</button>
-      </form>
       <% } %>
     </header>
     <main>
