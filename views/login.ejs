@@ -1,14 +1,35 @@
-<%- include("partials/header", { title, user: null }) %>
-<section>
-  <h2>Login</h2>
-  <p class="muted">Accedi con il profilo assegnato: <strong>modifica</strong> per inserimenti, <strong>consultazione</strong> per sola lettura.</p>
-  <% if (error) { %>
-  <div class="error-box"><%= error %></div>
-  <% } %>
-  <form action="/login" method="post" class="grid-form">
-    <label>Utente <input type="text" name="username" required /></label>
-    <label>Password <input type="password" name="password" required /></label>
-    <button type="submit">Accedi</button>
-  </form>
-</section>
-<%- include("partials/footer") %>
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %></title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="login-body">
+    <div class="login-shell">
+      <section class="login-panel" aria-labelledby="login-title">
+        <div class="brand-row">
+          <img src="/Logo-SSVP.png" alt="Logo San Vincenzo" width="64" height="64" />
+          <div>
+            <h1 id="login-title">Gestionale San Vincenzo</h1>
+            <p class="motto">serviens in spe</p>
+          </div>
+        </div>
+        <h2 class="page-intro">Login</h2>
+        <p class="muted">
+          Accedi con il profilo assegnato: <strong>modifica</strong> per inserimenti,
+          <strong>consultazione</strong> per sola lettura.
+        </p>
+        <% if (error) { %>
+        <div class="error-box" role="alert"><%= error %></div>
+        <% } %>
+        <form action="/login" method="post" class="grid-form">
+          <label>Utente <input type="text" name="username" autocomplete="username" required /></label>
+          <label>Password <input type="password" name="password" autocomplete="current-password" required /></label>
+          <button type="submit">Accedi</button>
+        </form>
+      </section>
+    </div>
+  </body>
+</html>

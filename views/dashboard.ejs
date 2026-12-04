@@ -1,7 +1,7 @@
 <%- include("partials/header", { title, user }) %>
 <section>
   <h2>Situazione generale</h2>
-  <p class="muted">
+  <p class="muted page-intro">
     Questa pagina aiuta a leggere i saldi in modo immediato: entrate, uscite, saldo complessivo e totale spese famiglie.
   </p>
   <form action="/" method="get" class="inline-export-form">
@@ -13,7 +13,8 @@
     <a class="button-link" href="/report/esporta?year=<%= reportYear || 2027 %>">Esporta report annuale (stampa/PDF)</a>
   </form>
 </section>
-<section class="cards">
+
+<section class="cards" aria-label="Indicatori principali">
   <article class="card">
     <h3>Entrate</h3>
     <p><%= formatEuro(totals.entrate) %></p>
@@ -34,14 +35,16 @@
 
 <section>
   <h2>Snapshot anno <%= reportYear || 2027 %></h2>
-  <p>Saldo al <%= snapshotStartDate %>: <strong><%= formatEuro(snapshotStart) %></strong></p>
-  <p>Saldo al <%= snapshotEndDate %>: <strong><%= formatEuro(snapshotEnd) %></strong></p>
-  <p>Movimento anno: <strong><%= formatEuro(yearMovement || 0) %></strong></p>
+  <div class="snapshot-figures">
+    <p>Saldo al <%= snapshotStartDate %>: <strong><%= formatEuro(snapshotStart) %></strong></p>
+    <p>Saldo al <%= snapshotEndDate %>: <strong><%= formatEuro(snapshotEnd) %></strong></p>
+    <p>Movimento anno: <strong><%= formatEuro(yearMovement || 0) %></strong></p>
+  </div>
 </section>
 
 <section>
   <h2>Saldo famiglie</h2>
-  <p>
+  <p class="muted">
     Il saldo famiglia rappresenta solo la somma delle spese registrate per ogni
     famiglia.
   </p>

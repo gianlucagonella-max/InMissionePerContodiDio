@@ -1,7 +1,7 @@
 <%- include("partials/header", { title, user }) %>
 <section>
   <h2>Inserimento movimento</h2>
-  <p class="muted">Compila i campi essenziali. Il tipo (entrata/uscita) filtra automaticamente le categorie disponibili.</p>
+  <p class="muted page-intro">Compila i campi essenziali. Il tipo (entrata/uscita) filtra automaticamente le categorie disponibili.</p>
   <% if (formErrors && formErrors.length > 0) { %>
   <div class="error-box" role="alert" tabindex="-1">
     <strong>Correggi i seguenti campi:</strong>
@@ -64,7 +64,7 @@
       <% movements.forEach((movement) => { %>
       <tr>
         <td><%= movement.name %></td>
-        <td><%= movement.kind %></td>
+        <td><span class="kind-pill <%= movement.kind %>"><%= movement.kind %></span></td>
         <td><%= movement.event_date %></td>
         <td><%= movement.description %></td>
         <td><%= movement.category_name %></td>
