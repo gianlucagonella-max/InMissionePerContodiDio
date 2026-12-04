@@ -17,6 +17,9 @@
         </div>
       </div>
       <% if (user) { %>
+      <form action="/logout" method="post" class="logout-form">
+        <button type="submit">Esci</button>
+      </form>
       <p class="user-badge">
         Accesso: <strong><%= user.username %></strong> (<%= user.role %>)
       </p>
@@ -27,9 +30,6 @@
         <a class="<%= currentPath === '/snapshot-banca' ? 'active' : '' %>" href="/snapshot-banca">Snapshot banca/cassa</a>
         <a class="<%= currentPath === '/categorie' ? 'active' : '' %>" href="/categorie">Categorie</a>
       </nav>
-      <form action="/logout" method="post" class="logout-form">
-        <button type="submit">Esci</button>
-      </form>
       <% } %>
     </header>
     <main>
