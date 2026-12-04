@@ -53,6 +53,8 @@ app.get(
   "/",
   requireAuth,
   asyncRoute(async (req, res) => {
+    const selectedYear = Number.parseInt(String(req.query.year || "2027"), 10);
+    const reportYear = Number.isInteger(selectedYear) && selectedYear >= 2000 && selectedYear <= 2100 ? selectedYear : 2027;
     const movements = await db.all(
       "SELECT id, kind, amount_cents FROM movements ORDER BY event_date DESC"
     );
@@ -82,12 +84,72 @@ app.get(
 
     return res.render("dashboard", {
       title: "Gestionale San Vincenzo",
+      reportYear,
       totals,
       familyBalances,
       totalFamilyExpenses,
       yearMovement,
       snapshotStart: snapshotStart?.amount_cents ?? 0,
       snapshotEnd: snapshotEnd?.amount_cents ?? 0,
+    });
+  })
+);
+
+app.get(
+  "/report/esporta",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const selectedYear = Number.parseInt(String(req.query.year || "2027"), 10);
+    const reportYear =
+      Number.isInteger(selectedYear) && selectedYear >= 2000 && selectedYear <= 2100
+        ? selectedYear
+        : 2027;
+    const yearPrefix = `${reportYear}-`;
+
+    const movements = await db.all(
+      `SELECT m.name, m.kind, m.event_date, m.description, m.amount_cents, c.name AS category_name
+       FROM movements m
+       JOIN categories c ON c.id = m.category_id
+       WHERE m.event_date LIKE $1
+       ORDER BY m.event_date ASC, m.id ASC`,
+      [`${yearPrefix}%`]
+    );
+    const totals = computeTotals(movements);
+
+    const familyExpenseTotal = await db.get(
+      `SELECT COALESCE(SUM(amount_cents), 0) AS total
+       FROM family_expenses
+       WHERE event_date LIKE $1`,
+      [`${yearPrefix}%`]
+    );
+
+    const snapshotStartDate = `${reportYear}-01-01`;
+    const snapshotEndDate = `${reportYear}-12-31`;
+    const snapshotStart = await db.get(
+      "SELECT amount_cents FROM bank_snapshots WHERE as_of_date = $1",
+      [snapshotStartDate]
+    );
+    const snapshotEnd = await db.get(
+      "SELECT amount_cents FROM bank_snapshots WHERE as_of_date = $1",
+      [snapshotEndDate]
+    );
+
+    return res.render("export-report", {
+      title: `Report annuale ${reportYear}`,
+      reportYear,
+      periodLabel: `${snapshotStartDate} → ${snapshotEndDate}`,
+      totals,
+      totalFamilyExpenses: familyExpenseTotal?.total ?? 0,
+      snapshotStartDate,
+      snapshotStart: snapshotStart?.amount_cents ?? 0,
+      snapshotEndDate,
+      snapshotEnd: snapshotEnd?.amount_cents ?? 0,
+      movements,
+      generatedAt: new Intl.DateTimeFormat("it-IT", {
+        timeZone: "Europe/Rome",
+        dateStyle: "short",
+        timeStyle: "short",
+      }).format(new Date()),
     });
   })
 );

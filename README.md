@@ -4,6 +4,7 @@ Applicazione gestionale **money-only** per la San Vincenzo:
 - movimenti di entrata/uscita con categorie configurabili;
 - gestione famiglie e spese per famiglia;
 - snapshot banca/cassa (01/01/2027 e 31/12/2027) con calcolo movimento annuo;
+- export report annuale in formato stampa A4 (compatibile con salvataggio PDF da browser) con logo parrocchiale;
 - autenticazione base con due profili: `consultazione` (sola lettura) e `modifica` (scrittura).
 
 ## Regole funzionali importanti
@@ -83,3 +84,32 @@ I test coprono:
 - In `Movimenti`, il tipo `entrata/uscita` filtra automaticamente le categorie disponibili per ridurre errori di selezione.
 - In caso di errore di compilazione, i valori già inseriti restano nel form per evitare reinserimento manuale.
 - Le tabelle mostrano messaggi di stato chiari quando non sono presenti dati.
+
+## Export report annuale (stampa/PDF)
+
+Dalla **Dashboard** è disponibile il pulsante:
+
+- **"Esporta report annuale (stampa/PDF)"**
+
+Puoi indicare l'anno (default `2027`) e aprire il report su route:
+
+- `GET /report/esporta?year=2027`
+
+Il report include:
+- periodo/anno;
+- totale entrate, totale uscite, saldo finale;
+- totale spese famiglie;
+- snapshot banca/cassa al `01/01/<anno>` e `31/12/<anno>`;
+- tabella movimenti dell'anno.
+
+### Logo report
+
+Il logo usato nell'header del report è servito come asset statico in:
+
+- `public/Logo-SSVP.png`
+
+Nel repository è presente anche il file sorgente:
+
+- `Logo-SSVP.png`
+
+Se devi sostituirlo, mantieni **lo stesso nome** in `public/Logo-SSVP.png` per non dover cambiare codice.

@@ -163,6 +163,18 @@ th {
   margin-bottom: 0;
 }
 
+.inline-export-form {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-top: 0.75rem;
+}
+
+.inline-export-form label {
+  min-width: 160px;
+}
+
 .error-box {
   color: #7b1212;
   background: #fdecec;
@@ -184,5 +196,57 @@ th {
 
   .topbar {
     padding: 0.9rem;
+  }
+}
+
+.report-export-body {
+  background: #fff;
+}
+
+.report-export {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 10mm;
+}
+
+.report-header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  border-bottom: 2px solid #dce3ea;
+  padding-bottom: 0.8rem;
+  margin-bottom: 0.9rem;
+}
+
+.report-header h1 {
+  margin-bottom: 0.4rem;
+}
+
+.report-logo {
+  width: 78px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  .report-export {
+    margin: 0;
+    max-width: none;
+    padding: 0;
+  }
+
+  section {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
