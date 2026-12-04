@@ -1,7 +1,10 @@
 <%- include("partials/header", { title, user }) %>
 <section>
   <h2>Snapshot banca/cassa</h2>
-  <p class="muted">Aggiorna i due saldi annuali usati nel calcolo del movimento anno.</p>
+  <p class="muted">
+    Inserisci data inizio e data fine con i relativi importi. Puoi usare qualsiasi anno
+    (anche dopo il 2027): i saldi alimentano il movimento dell'anno in dashboard e nel report.
+  </p>
   <% if (formErrors && formErrors.length > 0) { %>
   <div class="error-box" role="alert">
     <ul>
@@ -14,13 +17,47 @@
   <% if (user.role === "modifica") { %>
   <form action="/snapshot-banca" method="post" class="grid-form">
     <label
-      >Data snapshot
-      <select name="as_of_date" required>
-        <option value="2027-01-01" <%= (formData?.as_of_date || '2027-01-01') === '2027-01-01' ? 'selected' : '' %>>01/01/2027</option>
-        <option value="2027-12-31" <%= formData?.as_of_date === '2027-12-31' ? 'selected' : '' %>>31/12/2027</option>
-      </select>
+      >Data inizio
+      <input
+        type="date"
+        name="start_date"
+        min="2000-01-01"
+        max="2100-12-31"
+        value="<%= formData?.start_date || '' %>"
+        required
+      />
     </label>
-    <label>Importo (€) <input type="number" name="amount" step="0.01" value="<%= formData?.amount || '' %>" required /></label>
+    <label
+      >Importo data inizio (€)
+      <input
+        type="number"
+        name="start_amount"
+        step="0.01"
+        value="<%= formData?.start_amount || '' %>"
+        required
+      />
+    </label>
+    <label
+      >Data fine
+      <input
+        type="date"
+        name="end_date"
+        min="2000-01-01"
+        max="2100-12-31"
+        value="<%= formData?.end_date || '' %>"
+        required
+      />
+    </label>
+    <label
+      >Importo data fine (€)
+      <input
+        type="number"
+        name="end_amount"
+        step="0.01"
+        value="<%= formData?.end_amount || '' %>"
+        required
+      />
+    </label>
     <label>Nota <input type="text" name="note" value="<%= formData?.note || '' %>" /></label>
     <button type="submit">Salva snapshot</button>
   </form>

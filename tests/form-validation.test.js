@@ -35,6 +35,44 @@ describe("form validation messages", () => {
   it("returns italian guidance for required fields", () => {
     expect(validateCategoryForm({ name: "", kind: "" }).length).toBeGreaterThan(0);
     expect(validateFamilyForm({ name: "" })[0]).toBe("Inserisci il nome della famiglia.");
-    expect(validateSnapshotForm({ asOfDate: "2026-01-01", amountCents: null }).length).toBe(2);
+    expect(
+      validateSnapshotForm({
+        startDate: "",
+        endDate: "",
+        startAmountCents: null,
+        endAmountCents: null,
+      }).length
+    ).toBe(4);
+  });
+
+  it("accepts multi-year snapshot ranges beyond 2027", () => {
+    expect(
+      validateSnapshotForm({
+        startDate: "2028-01-01",
+        endDate: "2028-12-31",
+        startAmountCents: 1000,
+        endAmountCents: 2500,
+      })
+    ).toEqual([]);
+    expect(
+      validateSnapshotForm({
+        startDate: "2031-03-01",
+        endDate: "2031-09-30",
+        startAmountCents: 0,
+        endAmountCents: 500,
+      })
+    ).toEqual([]);
+  });
+
+  it("rejects inverted snapshot date ranges", () => {
+    const errors = validateSnapshotForm({
+      startDate: "2028-12-31",
+      endDate: "2028-01-01",
+      startAmountCents: 1000,
+      endAmountCents: 2000,
+    });
+    expect(errors).toContain(
+      "La data inizio deve essere precedente alla data fine."
+    );
   });
 });

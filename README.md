@@ -3,7 +3,7 @@
 Applicazione gestionale **money-only** per la San Vincenzo:
 - movimenti di entrata/uscita con categorie configurabili;
 - gestione famiglie e spese per famiglia;
-- snapshot banca/cassa (01/01/2027 e 31/12/2027) con calcolo movimento annuo;
+- snapshot banca/cassa con **data inizio** e **data fine** libere (qualsiasi anno 2000–2100, anche oltre il 2027) e calcolo movimento annuo;
 - export report annuale in formato stampa A4 (compatibile con salvataggio PDF da browser) con logo parrocchiale;
 - autenticazione base con due profili: `consultazione` (sola lettura) e `modifica` (scrittura).
 
@@ -67,7 +67,8 @@ npm test
 ```
 
 I test coprono:
-- calcoli core (saldi e movimento annuo);
+- calcoli core (saldi e movimento annuo, anche multi-anno);
+- snapshot banca/cassa su anni successivi al 2027;
 - blocco permessi in scrittura per profilo `consultazione`.
 - guard su eliminazione categorie referenziate.
 
@@ -91,16 +92,19 @@ Dalla **Dashboard** è disponibile il pulsante:
 
 - **"Esporta report annuale (stampa/PDF)"**
 
-Puoi indicare l'anno (default `2027`) e aprire il report su route:
+In dashboard puoi scegliere l'anno (default `2027`) per aggiornare la vista snapshot e aprire il report su route:
 
-- `GET /report/esporta?year=2027`
+- `GET /?year=2028`
+- `GET /report/esporta?year=2028`
+
+Nella pagina **Snapshot banca/cassa** inserisci **data inizio**, **importo inizio**, **data fine** e **importo fine** (date libere, non limitate al 2027).
 
 Il report include:
 - periodo/anno;
 - totale entrate, totale uscite, saldo finale;
 - totale spese famiglie;
 - sezione **Spese per famiglie** con totale per ogni famiglia e dettaglio voci (data/descrizione/importo);
-- snapshot banca/cassa al `01/01/<anno>` e `31/12/<anno>`;
+- snapshot banca/cassa dell'anno selezionato (preferenza `01/01` e `31/12`, altrimenti prima/ultima data disponibile nell'anno);
 - tabella movimenti dell'anno.
 
 ### Logo report

@@ -61,13 +61,39 @@ function validateCategoryForm(input) {
   return errors;
 }
 
+function isValidIsoDate(value) {
+  const raw = String(value || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+  const year = Number.parseInt(raw.slice(0, 4), 10);
+  if (year < 2000 || year > 2100) return false;
+  const parsed = new Date(`${raw}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw;
+}
+
 function validateSnapshotForm(input) {
   const errors = [];
-  const allowedDates = ["2027-01-01", "2027-12-31"];
-  if (!allowedDates.includes(input.asOfDate)) {
-    errors.push("Seleziona una data snapshot valida.");
+  const {
+    startDate,
+    endDate,
+    startAmountCents,
+    endAmountCents,
+  } = input;
+
+  if (!isValidIsoDate(startDate)) {
+    errors.push("Inserisci una data inizio valida (anche per anni successivi al 2027).");
   }
-  if (input.amountCents == null) errors.push("Inserisci un importo valido.");
+  if (!isValidIsoDate(endDate)) {
+    errors.push("Inserisci una data fine valida (anche per anni successivi al 2027).");
+  }
+  if (isValidIsoDate(startDate) && isValidIsoDate(endDate) && startDate >= endDate) {
+    errors.push("La data inizio deve essere precedente alla data fine.");
+  }
+  if (startAmountCents == null) {
+    errors.push("Inserisci un importo valido per la data inizio.");
+  }
+  if (endAmountCents == null) {
+    errors.push("Inserisci un importo valido per la data fine.");
+  }
   return errors;
 }
 

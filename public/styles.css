@@ -175,6 +175,21 @@ th {
   min-width: 160px;
 }
 
+.button-link {
+  display: inline-block;
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  background: #1f4d66;
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.button-link:hover,
+.button-link:focus {
+  background: #173c4f;
+}
+
 .error-box {
   color: #7b1212;
   background: #fdecec;

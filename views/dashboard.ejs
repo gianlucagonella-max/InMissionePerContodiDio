@@ -4,12 +4,13 @@
   <p class="muted">
     Questa pagina aiuta a leggere i saldi in modo immediato: entrate, uscite, saldo complessivo e totale spese famiglie.
   </p>
-  <form action="/report/esporta" method="get" class="inline-export-form">
+  <form action="/" method="get" class="inline-export-form">
     <label>
-      Anno report
+      Anno
       <input type="number" name="year" min="2000" max="2100" value="<%= reportYear || 2027 %>" />
     </label>
-    <button type="submit">Esporta report annuale (stampa/PDF)</button>
+    <button type="submit">Aggiorna vista</button>
+    <a class="button-link" href="/report/esporta?year=<%= reportYear || 2027 %>">Esporta report annuale (stampa/PDF)</a>
   </form>
 </section>
 <section class="cards">
@@ -32,9 +33,9 @@
 </section>
 
 <section>
-  <h2>Snapshot anno 2027</h2>
-  <p>Saldo al 01/01/2027: <strong><%= formatEuro(snapshotStart) %></strong></p>
-  <p>Saldo al 31/12/2027: <strong><%= formatEuro(snapshotEnd) %></strong></p>
+  <h2>Snapshot anno <%= reportYear || 2027 %></h2>
+  <p>Saldo al <%= snapshotStartDate %>: <strong><%= formatEuro(snapshotStart) %></strong></p>
+  <p>Saldo al <%= snapshotEndDate %>: <strong><%= formatEuro(snapshotEnd) %></strong></p>
   <p>Movimento anno: <strong><%= formatEuro(yearMovement || 0) %></strong></p>
 </section>
 
