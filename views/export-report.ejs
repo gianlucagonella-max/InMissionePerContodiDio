@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %></title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="report-export-body">
+    <main class="report-export">
+      <header class="report-header">
+        <img src="/Logo-SSVP.png" alt="Logo San Vincenzo" class="report-logo" />
+        <div>
+          <h1>Report contabile parrocchiale</h1>
+          <p class="muted">Anno di riferimento: <strong><%= reportYear %></strong></p>
+          <p class="muted">Periodo: <strong><%= periodLabel %></strong></p>
+          <p class="muted">Generato il: <strong><%= generatedAt %></strong></p>
+        </div>
+      </header>
+
+      <section>
+        <h2>Riepilogo economico</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Totale entrate</h3>
+            <p><%= formatEuro(totals.entrate) %></p>
+          </article>
+          <article class="card">
+            <h3>Totale uscite</h3>
+            <p><%= formatEuro(totals.uscite) %></p>
+          </article>
+          <article class="card">
+            <h3>Saldo finale</h3>
+            <p><%= formatEuro(totals.saldo) %></p>
+          </article>
+          <article class="card">
+            <h3>Totale spese famiglie</h3>
+            <p><%= formatEuro(totalFamilyExpenses) %></p>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <h2>Snapshot banca/cassa</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Data snapshot</th>
+              <th>Saldo registrato</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><%= snapshotStartDate %></td>
+              <td><%= formatEuro(snapshotStart) %></td>
+            </tr>
+            <tr>
+              <td><%= snapshotEndDate %></td>
+              <td><%= formatEuro(snapshotEnd) %></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Spese per famiglie</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Famiglia</th>
+              <th>Totale spese anno</th>
+              <th>Dettaglio spese (data / descrizione / importo)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% familyExpenseDetails.forEach((familyRow) => { %>
+            <tr>
+              <td><strong><%= familyRow.familyName %></strong></td>
+              <td><%= formatEuro(familyRow.totalExpenseCents) %></td>
+              <td>
+                <% if (familyRow.rows.length === 0) { %>
+                <span class="muted">Nessun dettaglio disponibile.</span>
+                <% } else { %>
+                <ul class="report-details-list">
+                  <% familyRow.rows.forEach((row) => { %>
+                  <li>
+                    <span><%= row.eventDate %></span>
+                    <span><%= row.description || "-" %></span>
+                    <span><%= formatEuro(row.amountCents) %></span>
+                  </li>
+                  <% }) %>
+                </ul>
+                <% } %>
+              </td>
+            </tr>
+            <% }) %>
+            <% if (familyExpenseDetails.length === 0) { %>
+            <tr>
+              <td colspan="3" class="muted">Nessuna spesa famiglia registrata per l'anno selezionato.</td>
+            </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Tabella movimenti</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Data evento</th>
+              <th>Tipo</th>
+              <th>Voce</th>
+              <th>Categoria</th>
+              <th>Descrizione</th>
+              <th>Importo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% movements.forEach((movement) => { %>
+            <tr>
+              <td><%= movement.event_date %></td>
+              <td><%= movement.kind %></td>
+              <td><%= movement.name %></td>
+              <td><%= movement.category_name %></td>
+              <td><%= movement.description || '-' %></td>
+              <td><%= formatEuro(movement.amount_cents) %></td>
+            </tr>
+            <% }) %>
+            <% if (movements.length === 0) { %>
+            <tr>
+              <td colspan="6" class="muted">Nessun movimento presente per l'anno selezionato.</td>
+            </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>

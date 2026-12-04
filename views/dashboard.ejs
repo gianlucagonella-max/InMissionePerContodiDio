@@ -4,6 +4,13 @@
   <p class="muted">
     Questa pagina aiuta a leggere i saldi in modo immediato: entrate, uscite, saldo complessivo e totale spese famiglie.
   </p>
+  <form action="/report/esporta" method="get" class="inline-export-form">
+    <label>
+      Anno report
+      <input type="number" name="year" min="2000" max="2100" value="<%= reportYear || 2027 %>" />
+    </label>
+    <button type="submit">Esporta report annuale (stampa/PDF)</button>
+  </form>
 </section>
 <section class="cards">
   <article class="card">
