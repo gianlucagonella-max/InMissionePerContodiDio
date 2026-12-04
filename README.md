@@ -99,6 +99,7 @@ Il report include:
 - periodo/anno;
 - totale entrate, totale uscite, saldo finale;
 - totale spese famiglie;
+- sezione **Spese per famiglie** con totale per ogni famiglia e dettaglio voci (data/descrizione/importo);
 - snapshot banca/cassa al `01/01/<anno>` e `31/12/<anno>`;
 - tabella movimenti dell'anno.
 

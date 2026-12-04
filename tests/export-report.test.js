@@ -49,6 +49,11 @@ describe("export report", () => {
       [family.id, 10000, "2027-02-01", "Supporto mensile", uscitaCategory.id]
     );
     await db.run(
+      `INSERT INTO family_expenses (family_id, amount_cents, event_date, description, category_id)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [family.id, 7500, "2027-08-11", "Sostegno straordinario", uscitaCategory.id]
+    );
+    await db.run(
       `INSERT INTO bank_snapshots (as_of_date, amount_cents, note)
        VALUES ($1, $2, $3)
        ON CONFLICT(as_of_date) DO UPDATE
@@ -93,6 +98,11 @@ describe("export report", () => {
     expect(response.text).toContain("Totale spese famiglie");
     expect(response.text).toContain("2027-01-01");
     expect(response.text).toContain("2027-12-31");
+    expect(response.text).toContain("Spese per famiglie");
+    expect(response.text).toContain("Famiglia Test Export");
+    expect(response.text).toContain("Supporto mensile");
+    expect(response.text).toContain("Sostegno straordinario");
+    expect(response.text).toContain("175.00 €");
     expect(response.text).toContain("Tabella movimenti");
     expect(response.text).toContain("Offerta domenicale");
     expect(response.text).toContain("Spesa alimenti");

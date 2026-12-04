@@ -229,6 +229,19 @@ th {
   flex-shrink: 0;
 }
 
+.report-details-list {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+.report-details-list li {
+  display: grid;
+  grid-template-columns: 110px 1fr 110px;
+  gap: 0.45rem;
+  margin-bottom: 0.2rem;
+  align-items: baseline;
+}
+
 @media print {
   @page {
     size: A4 portrait;

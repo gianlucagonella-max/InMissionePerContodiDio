@@ -116,11 +116,35 @@ app.get(
     );
     const totals = computeTotals(movements);
 
-    const familyExpenseTotal = await db.get(
-      `SELECT COALESCE(SUM(amount_cents), 0) AS total
-       FROM family_expenses
-       WHERE event_date LIKE $1`,
+    const familyExpenses = await db.all(
+      `SELECT f.name AS family_name, fe.event_date, fe.description, fe.amount_cents
+       FROM family_expenses fe
+       JOIN families f ON f.id = fe.family_id
+       WHERE fe.event_date LIKE $1
+       ORDER BY f.name ASC, fe.event_date ASC, fe.id ASC`,
       [`${yearPrefix}%`]
+    );
+    const familyExpenseMap = new Map();
+    familyExpenses.forEach((expense) => {
+      if (!familyExpenseMap.has(expense.family_name)) {
+        familyExpenseMap.set(expense.family_name, {
+          familyName: expense.family_name,
+          totalExpenseCents: 0,
+          rows: [],
+        });
+      }
+      const familyRow = familyExpenseMap.get(expense.family_name);
+      familyRow.totalExpenseCents += expense.amount_cents;
+      familyRow.rows.push({
+        eventDate: expense.event_date,
+        description: expense.description || "",
+        amountCents: expense.amount_cents,
+      });
+    });
+    const familyExpenseDetails = [...familyExpenseMap.values()];
+    const totalFamilyExpenses = familyExpenseDetails.reduce(
+      (sum, familyRow) => sum + familyRow.totalExpenseCents,
+      0
     );
 
     const snapshotStartDate = `${reportYear}-01-01`;
@@ -139,7 +163,8 @@ app.get(
       reportYear,
       periodLabel: `${snapshotStartDate} → ${snapshotEndDate}`,
       totals,
-      totalFamilyExpenses: familyExpenseTotal?.total ?? 0,
+      totalFamilyExpenses,
+      familyExpenseDetails,
       snapshotStartDate,
       snapshotStart: snapshotStart?.amount_cents ?? 0,
       snapshotEndDate,
