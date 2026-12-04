@@ -2,4 +2,7 @@ node_modules/
 data.sqlite
 data.sqlite-shm
 data.sqlite-wal
+data-ui-preview.sqlite
+data-ui-preview.sqlite-shm
+data-ui-preview.sqlite-wal
 coverage/

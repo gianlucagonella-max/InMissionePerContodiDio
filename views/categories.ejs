@@ -1,7 +1,7 @@
 <%- include("partials/header", { title, user }) %>
 <section>
   <h2>Categorie</h2>
-  <p class="muted">Le categorie organizzano entrate e uscite. Una categoria usata non può essere eliminata.</p>
+  <p class="muted page-intro">Le categorie organizzano entrate e uscite. Una categoria usata non può essere eliminata.</p>
   <% if (errorMessage) { %>
   <div class="error-box"><%= errorMessage %></div>
   <% } %>
@@ -42,11 +42,11 @@
       <% categories.forEach((category) => { %>
       <tr>
         <td><%= category.name %></td>
-        <td><%= category.kind %></td>
+        <td><span class="kind-pill <%= category.kind %>"><%= category.kind %></span></td>
         <td>
           <% if (user.role === "modifica") { %>
           <form action="/categorie/<%= category.id %>/delete" method="post">
-            <button type="submit">Elimina</button>
+            <button type="submit" class="danger">Elimina</button>
           </form>
           <% } else { %>
           Sola lettura
