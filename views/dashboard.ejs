@@ -1,18 +1,24 @@
 <%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Situazione generale</h2>
+  <p class="muted">
+    Questa pagina aiuta a leggere i saldi in modo immediato: entrate, uscite, saldo complessivo e totale spese famiglie.
+  </p>
+</section>
 <section class="cards">
-  <article>
+  <article class="card">
     <h3>Entrate</h3>
     <p><%= formatEuro(totals.entrate) %></p>
   </article>
-  <article>
+  <article class="card">
     <h3>Uscite</h3>
     <p><%= formatEuro(totals.uscite) %></p>
   </article>
-  <article>
+  <article class="card">
     <h3>Saldo complessivo</h3>
     <p><%= formatEuro(totals.saldo) %></p>
   </article>
-  <article>
+  <article class="card">
     <h3>Totale spese famiglie</h3>
     <p><%= formatEuro(totalFamilyExpenses) %></p>
   </article>
@@ -45,6 +51,11 @@
         <td><%= formatEuro(row.total_expense_cents) %></td>
       </tr>
       <% }) %>
+      <% if (balances.length === 0) { %>
+      <tr>
+        <td colspan="2" class="muted">Nessuna famiglia registrata.</td>
+      </tr>
+      <% } %>
     </tbody>
   </table>
 </section>

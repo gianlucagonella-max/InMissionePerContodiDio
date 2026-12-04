@@ -1,8 +1,9 @@
 <%- include("partials/header", { title, user: null }) %>
 <section>
   <h2>Login</h2>
+  <p class="muted">Accedi con il profilo assegnato: <strong>modifica</strong> per inserimenti, <strong>consultazione</strong> per sola lettura.</p>
   <% if (error) { %>
-  <p class="error"><%= error %></p>
+  <div class="error-box"><%= error %></div>
   <% } %>
   <form action="/login" method="post" class="grid-form">
     <label>Utente <input type="text" name="username" required /></label>

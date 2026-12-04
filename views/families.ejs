@@ -1,10 +1,20 @@
 <%- include("partials/header", { title, user }) %>
 <section>
   <h2>Gestione famiglie</h2>
+  <p class="muted">Prima registra la famiglia, poi inserisci le relative spese.</p>
+  <% if (familyFormErrors && familyFormErrors.length > 0) { %>
+  <div class="error-box" role="alert">
+    <ul>
+      <% familyFormErrors.forEach((error) => { %>
+      <li><%= error %></li>
+      <% }) %>
+    </ul>
+  </div>
+  <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/famiglie" method="post" class="grid-form">
-    <label>Nome famiglia <input type="text" name="name" required /></label>
-    <label>Note <input type="text" name="notes" /></label>
+    <label>Nome famiglia <input type="text" name="name" value="<%= familyFormData?.name || '' %>" required /></label>
+    <label>Note <input type="text" name="notes" value="<%= familyFormData?.notes || '' %>" /></label>
     <button type="submit">Aggiungi famiglia</button>
   </form>
   <% } %>
@@ -12,25 +22,35 @@
 
 <section>
   <h3>Registra spesa famiglia</h3>
+  <% if (expenseFormErrors && expenseFormErrors.length > 0) { %>
+  <div class="error-box" role="alert">
+    <strong>Controlla i dati della spesa:</strong>
+    <ul>
+      <% expenseFormErrors.forEach((error) => { %>
+      <li><%= error %></li>
+      <% }) %>
+    </ul>
+  </div>
+  <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/spese-famiglie" method="post" class="grid-form">
     <label
       >Famiglia
       <select name="family_id" required>
         <% families.forEach((family) => { %>
-        <option value="<%= family.id %>"><%= family.name %></option>
+        <option value="<%= family.id %>" <%= String(expenseFormData?.family_id || '') === String(family.id) ? 'selected' : '' %>><%= family.name %></option>
         <% }) %>
       </select>
     </label>
-    <label>Data evento <input type="date" name="event_date" required /></label>
-    <label>Importo (€) <input type="number" name="amount" step="0.01" required /></label>
-    <label>Descrizione <input type="text" name="description" /></label>
+    <label>Data evento <input type="date" name="event_date" value="<%= expenseFormData?.event_date || '' %>" required /></label>
+    <label>Importo (€) <input type="number" name="amount" step="0.01" min="0" value="<%= expenseFormData?.amount || '' %>" required /></label>
+    <label>Descrizione <input type="text" name="description" value="<%= expenseFormData?.description || '' %>" /></label>
     <label
       >Categoria
       <select name="category_id">
         <option value="">Nessuna</option>
         <% categories.forEach((category) => { %>
-        <option value="<%= category.id %>"><%= category.name %></option>
+        <option value="<%= category.id %>" <%= String(expenseFormData?.category_id || '') === String(category.id) ? 'selected' : '' %>><%= category.name %></option>
         <% }) %>
       </select>
     </label>
@@ -61,6 +81,11 @@
         <td><%= formatEuro(row.total_expense_cents) %></td>
       </tr>
       <% }) %>
+      <% if (balances.length === 0) { %>
+      <tr>
+        <td colspan="2" class="muted">Nessuna famiglia disponibile.</td>
+      </tr>
+      <% } %>
     </tbody>
   </table>
 </section>
@@ -89,6 +114,11 @@
         <td><%= expense.inserted_at %></td>
       </tr>
       <% }) %>
+      <% if (expenses.length === 0) { %>
+      <tr>
+        <td colspan="6" class="muted">Nessuna spesa famiglia registrata.</td>
+      </tr>
+      <% } %>
     </tbody>
   </table>
 </section>

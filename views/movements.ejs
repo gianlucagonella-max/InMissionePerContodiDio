@@ -1,24 +1,41 @@
 <%- include("partials/header", { title, user }) %>
 <section>
-  <h2>Inserisci movimento</h2>
+  <h2>Inserimento movimento</h2>
+  <p class="muted">Compila i campi essenziali. Il tipo (entrata/uscita) filtra automaticamente le categorie disponibili.</p>
+  <% if (formErrors && formErrors.length > 0) { %>
+  <div class="error-box" role="alert" tabindex="-1">
+    <strong>Correggi i seguenti campi:</strong>
+    <ul>
+      <% formErrors.forEach((error) => { %>
+      <li><%= error %></li>
+      <% }) %>
+    </ul>
+  </div>
+  <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/movimenti" method="post" class="grid-form">
-    <label>Nome voce <input type="text" name="name" required /></label>
+    <label>Nome voce <input type="text" name="name" value="<%= formData?.name || '' %>" required /></label>
     <label
       >Entrata/Uscita
-      <select name="kind" required>
-        <option value="entrata">Entrata</option>
-        <option value="uscita">Uscita</option>
+      <select name="kind" id="movement-kind" required>
+        <option value="entrata" <%= (formData?.kind || 'entrata') === 'entrata' ? 'selected' : '' %>>Entrata</option>
+        <option value="uscita" <%= formData?.kind === 'uscita' ? 'selected' : '' %>>Uscita</option>
       </select>
     </label>
-    <label>Data evento <input type="date" name="event_date" required /></label>
-    <label>Descrizione <input type="text" name="description" /></label>
-    <label>Importo (€) <input type="number" name="amount" step="0.01" required /></label>
+    <label>Data evento <input type="date" name="event_date" value="<%= formData?.event_date || '' %>" required /></label>
+    <label>Descrizione <input type="text" name="description" value="<%= formData?.description || '' %>" /></label>
+    <label>Importo (€) <input type="number" name="amount" step="0.01" min="0" value="<%= formData?.amount || '' %>" required /></label>
     <label
       >Categoria
-      <select name="category_id" required>
+      <select name="category_id" id="movement-category" required>
         <% categories.forEach((category) => { %>
-        <option value="<%= category.id %>"><%= category.kind %> - <%= category.name %></option>
+        <option
+          value="<%= category.id %>"
+          data-kind="<%= category.kind %>"
+          <%= String(formData?.category_id || '') === String(category.id) ? 'selected' : '' %>
+        >
+          <%= category.name %>
+        </option>
         <% }) %>
       </select>
     </label>
@@ -55,7 +72,34 @@
         <td><%= movement.inserted_at %></td>
       </tr>
       <% }) %>
+      <% if (movements.length === 0) { %>
+      <tr>
+        <td colspan="7" class="muted">Nessun movimento registrato.</td>
+      </tr>
+      <% } %>
     </tbody>
   </table>
 </section>
+<script>
+  (() => {
+    const kindSelect = document.getElementById("movement-kind");
+    const categorySelect = document.getElementById("movement-category");
+    if (!kindSelect || !categorySelect) return;
+    const syncCategoryOptions = () => {
+      const activeKind = kindSelect.value;
+      let firstVisible = null;
+      [...categorySelect.options].forEach((option) => {
+        const visible = option.dataset.kind === activeKind;
+        option.hidden = !visible;
+        option.disabled = !visible;
+        if (visible && !firstVisible) firstVisible = option;
+      });
+      if (categorySelect.selectedOptions[0]?.disabled && firstVisible) {
+        categorySelect.value = firstVisible.value;
+      }
+    };
+    kindSelect.addEventListener("change", syncCategoryOptions);
+    syncCategoryOptions();
+  })();
+</script>
 <%- include("partials/footer") %>

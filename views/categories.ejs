@@ -1,17 +1,27 @@
 <%- include("partials/header", { title, user }) %>
 <section>
   <h2>Categorie</h2>
+  <p class="muted">Le categorie organizzano entrate e uscite. Una categoria usata non può essere eliminata.</p>
   <% if (errorMessage) { %>
-  <p class="error"><%= errorMessage %></p>
+  <div class="error-box"><%= errorMessage %></div>
+  <% } %>
+  <% if (formErrors && formErrors.length > 0) { %>
+  <div class="error-box" role="alert">
+    <ul>
+      <% formErrors.forEach((error) => { %>
+      <li><%= error %></li>
+      <% }) %>
+    </ul>
+  </div>
   <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/categorie" method="post" class="grid-form">
-    <label>Nome voce <input type="text" name="name" required /></label>
+    <label>Nome voce <input type="text" name="name" value="<%= formData?.name || '' %>" required /></label>
     <label
       >Tipo
       <select name="kind" required>
-        <option value="entrata">Entrata</option>
-        <option value="uscita">Uscita</option>
+        <option value="entrata" <%= (formData?.kind || 'entrata') === 'entrata' ? 'selected' : '' %>>Entrata</option>
+        <option value="uscita" <%= formData?.kind === 'uscita' ? 'selected' : '' %>>Uscita</option>
       </select>
     </label>
     <button type="submit">Aggiungi categoria</button>
@@ -44,6 +54,11 @@
         </td>
       </tr>
       <% }) %>
+      <% if (categories.length === 0) { %>
+      <tr>
+        <td colspan="3" class="muted">Nessuna categoria presente.</td>
+      </tr>
+      <% } %>
     </tbody>
   </table>
 </section>
