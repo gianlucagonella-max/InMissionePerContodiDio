@@ -1,0 +1,47 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Categorie</h2>
+  <% if (user.role === "modifica") { %>
+  <form action="/categorie" method="post" class="grid-form">
+    <label>Nome voce <input type="text" name="name" required /></label>
+    <label
+      >Tipo
+      <select name="kind" required>
+        <option value="entrata">Entrata</option>
+        <option value="uscita">Uscita</option>
+      </select>
+    </label>
+    <button type="submit">Aggiungi categoria</button>
+  </form>
+  <% } %>
+</section>
+
+<section>
+  <table>
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>Tipo</th>
+        <th>Azioni</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% categories.forEach((category) => { %>
+      <tr>
+        <td><%= category.name %></td>
+        <td><%= category.kind %></td>
+        <td>
+          <% if (user.role === "modifica") { %>
+          <form action="/categorie/<%= category.id %>/delete" method="post">
+            <button type="submit">Elimina</button>
+          </form>
+          <% } else { %>
+          Sola lettura
+          <% } %>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+<%- include("partials/footer") %>

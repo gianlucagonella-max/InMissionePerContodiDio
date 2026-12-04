@@ -1,0 +1,91 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Gestione famiglie</h2>
+  <% if (user.role === "modifica") { %>
+  <form action="/famiglie" method="post" class="grid-form">
+    <label>Nome famiglia <input type="text" name="name" required /></label>
+    <label>Note <input type="text" name="notes" /></label>
+    <button type="submit">Aggiungi famiglia</button>
+  </form>
+  <% } %>
+</section>
+
+<section>
+  <h3>Registra spesa famiglia</h3>
+  <% if (user.role === "modifica") { %>
+  <form action="/spese-famiglie" method="post" class="grid-form">
+    <label
+      >Famiglia
+      <select name="family_id" required>
+        <% families.forEach((family) => { %>
+        <option value="<%= family.id %>"><%= family.name %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label>Data evento <input type="date" name="event_date" required /></label>
+    <label>Importo (€) <input type="number" name="amount" step="0.01" required /></label>
+    <label>Descrizione <input type="text" name="description" /></label>
+    <label
+      >Categoria
+      <select name="category_id">
+        <option value="">Nessuna</option>
+        <% categories.forEach((category) => { %>
+        <option value="<%= category.id %>"><%= category.name %></option>
+        <% }) %>
+      </select>
+    </label>
+    <button type="submit">Registra spesa</button>
+  </form>
+  <% } else { %>
+  <p>Profilo consultazione: inserimento non consentito.</p>
+  <% } %>
+</section>
+
+<section>
+  <h3>Saldo famiglie</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Famiglia</th>
+        <th>Totale spese</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% balances.forEach((row) => { %>
+      <tr>
+        <td><%= row.name %></td>
+        <td><%= formatEuro(row.total_expense_cents) %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h3>Storico spese famiglie</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Famiglia</th>
+        <th>Data</th>
+        <th>Descrizione</th>
+        <th>Categoria</th>
+        <th>Importo</th>
+        <th>Data inserimento</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% expenses.forEach((expense) => { %>
+      <tr>
+        <td><%= expense.family_name %></td>
+        <td><%= expense.event_date %></td>
+        <td><%= expense.description %></td>
+        <td><%= expense.category_name || "-" %></td>
+        <td><%= formatEuro(expense.amount_cents) %></td>
+        <td><%= expense.inserted_at %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+<%- include("partials/footer") %>

@@ -1,0 +1,13 @@
+<%- include("partials/header", { title, user: null }) %>
+<section>
+  <h2>Login</h2>
+  <% if (error) { %>
+  <p class="error"><%= error %></p>
+  <% } %>
+  <form action="/login" method="post" class="grid-form">
+    <label>Utente <input type="text" name="username" required /></label>
+    <label>Password <input type="password" name="password" required /></label>
+    <button type="submit">Accedi</button>
+  </form>
+</section>
+<%- include("partials/footer") %>

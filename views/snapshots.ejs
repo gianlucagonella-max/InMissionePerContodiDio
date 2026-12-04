@@ -1,0 +1,43 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Snapshot banca/cassa</h2>
+  <% if (user.role === "modifica") { %>
+  <form action="/snapshot-banca" method="post" class="grid-form">
+    <label
+      >Data snapshot
+      <select name="as_of_date" required>
+        <option value="2027-01-01">01/01/2027</option>
+        <option value="2027-12-31">31/12/2027</option>
+      </select>
+    </label>
+    <label>Importo (€) <input type="number" name="amount" step="0.01" required /></label>
+    <label>Nota <input type="text" name="note" /></label>
+    <button type="submit">Salva snapshot</button>
+  </form>
+  <% } else { %>
+  <p>Profilo consultazione: inserimento non consentito.</p>
+  <% } %>
+</section>
+<section>
+  <table>
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Importo</th>
+        <th>Nota</th>
+        <th>Inserito il</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% snapshots.forEach((snapshot) => { %>
+      <tr>
+        <td><%= snapshot.as_of_date %></td>
+        <td><%= formatEuro(snapshot.amount_cents) %></td>
+        <td><%= snapshot.note || "-" %></td>
+        <td><%= snapshot.inserted_at %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+<%- include("partials/footer") %>
