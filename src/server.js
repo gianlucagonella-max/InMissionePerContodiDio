@@ -10,6 +10,8 @@ const {
   computeTotals,
   computeFamilyBalances,
   computeYearMovement,
+  resolveYearSnapshots,
+  parseReportYear,
 } = require("./services/balances");
 const {
   getCategoryUsage,
@@ -53,8 +55,7 @@ app.get(
   "/",
   requireAuth,
   asyncRoute(async (req, res) => {
-    const selectedYear = Number.parseInt(String(req.query.year || "2027"), 10);
-    const reportYear = Number.isInteger(selectedYear) && selectedYear >= 2000 && selectedYear <= 2100 ? selectedYear : 2027;
+    const reportYear = parseReportYear(req.query.year);
     const movements = await db.all(
       "SELECT id, kind, amount_cents FROM movements ORDER BY event_date DESC"
     );
@@ -69,18 +70,11 @@ app.get(
       0
     );
 
-    const snapshotStart = await db.get(
-      "SELECT amount_cents FROM bank_snapshots WHERE as_of_date = $1",
-      ["2027-01-01"]
+    const snapshots = await db.all(
+      "SELECT as_of_date, amount_cents FROM bank_snapshots ORDER BY as_of_date"
     );
-    const snapshotEnd = await db.get(
-      "SELECT amount_cents FROM bank_snapshots WHERE as_of_date = $1",
-      ["2027-12-31"]
-    );
-    const yearMovement = computeYearMovement(
-      snapshotStart?.amount_cents ?? null,
-      snapshotEnd?.amount_cents ?? null
-    );
+    const resolved = resolveYearSnapshots(snapshots, reportYear);
+    const yearMovement = computeYearMovement(resolved.startCents, resolved.endCents);
 
     return res.render("dashboard", {
       title: "Gestionale San Vincenzo",
@@ -89,8 +83,10 @@ app.get(
       familyBalances,
       totalFamilyExpenses,
       yearMovement,
-      snapshotStart: snapshotStart?.amount_cents ?? 0,
-      snapshotEnd: snapshotEnd?.amount_cents ?? 0,
+      snapshotStartDate: resolved.startDate,
+      snapshotEndDate: resolved.endDate,
+      snapshotStart: resolved.startCents ?? 0,
+      snapshotEnd: resolved.endCents ?? 0,
     });
   })
 );
@@ -99,11 +95,7 @@ app.get(
   "/report/esporta",
   requireAuth,
   asyncRoute(async (req, res) => {
-    const selectedYear = Number.parseInt(String(req.query.year || "2027"), 10);
-    const reportYear =
-      Number.isInteger(selectedYear) && selectedYear >= 2000 && selectedYear <= 2100
-        ? selectedYear
-        : 2027;
+    const reportYear = parseReportYear(req.query.year);
     const yearPrefix = `${reportYear}-`;
 
     const movements = await db.all(
@@ -147,28 +139,22 @@ app.get(
       0
     );
 
-    const snapshotStartDate = `${reportYear}-01-01`;
-    const snapshotEndDate = `${reportYear}-12-31`;
-    const snapshotStart = await db.get(
-      "SELECT amount_cents FROM bank_snapshots WHERE as_of_date = $1",
-      [snapshotStartDate]
+    const snapshots = await db.all(
+      "SELECT as_of_date, amount_cents FROM bank_snapshots ORDER BY as_of_date"
     );
-    const snapshotEnd = await db.get(
-      "SELECT amount_cents FROM bank_snapshots WHERE as_of_date = $1",
-      [snapshotEndDate]
-    );
+    const resolved = resolveYearSnapshots(snapshots, reportYear);
 
     return res.render("export-report", {
       title: `Report annuale ${reportYear}`,
       reportYear,
-      periodLabel: `${snapshotStartDate} → ${snapshotEndDate}`,
+      periodLabel: `${resolved.startDate} → ${resolved.endDate}`,
       totals,
       totalFamilyExpenses,
       familyExpenseDetails,
-      snapshotStartDate,
-      snapshotStart: snapshotStart?.amount_cents ?? 0,
-      snapshotEndDate,
-      snapshotEnd: snapshotEnd?.amount_cents ?? 0,
+      snapshotStartDate: resolved.startDate,
+      snapshotStart: resolved.startCents ?? 0,
+      snapshotEndDate: resolved.endDate,
+      snapshotEnd: resolved.endCents ?? 0,
       movements,
       generatedAt: new Intl.DateTimeFormat("it-IT", {
         timeZone: "Europe/Rome",
@@ -464,14 +450,25 @@ app.get(
   "/snapshot-banca",
   requireAuth,
   asyncRoute(async (req, res) => {
+    const reportYear = parseReportYear(req.query.year);
     const snapshots = await db.all(
       "SELECT * FROM bank_snapshots ORDER BY as_of_date"
     );
+    const resolved = resolveYearSnapshots(snapshots, reportYear);
+    const startRow = snapshots.find((row) => row.as_of_date === resolved.startDate);
+    const endRow = snapshots.find((row) => row.as_of_date === resolved.endDate);
     return res.render("snapshots", {
       title: "Snapshot Banca/Cassa",
       snapshots,
       formErrors: [],
-      formData: {},
+      formData: {
+        start_date: resolved.startDate,
+        end_date: resolved.endDate,
+        start_amount:
+          startRow != null ? centsToEuros(startRow.amount_cents) : "",
+        end_amount: endRow != null ? centsToEuros(endRow.amount_cents) : "",
+        note: startRow?.note || endRow?.note || "",
+      },
     });
   })
 );
@@ -480,23 +477,44 @@ app.post(
   "/snapshot-banca",
   requireWriteRole,
   asyncRoute(async (req, res) => {
-    const { as_of_date, amount, note } = req.body;
-    const amountCents = eurosToCents(amount);
-    const formErrors = validateSnapshotForm({ asOfDate: as_of_date, amountCents });
+    const { start_date, end_date, start_amount, end_amount, note } = req.body;
+    const startAmountCents = eurosToCents(start_amount);
+    const endAmountCents = eurosToCents(end_amount);
+    const formErrors = validateSnapshotForm({
+      startDate: start_date,
+      endDate: end_date,
+      startAmountCents,
+      endAmountCents,
+    });
+    const formData = {
+      start_date,
+      end_date,
+      start_amount,
+      end_amount,
+      note,
+    };
     if (formErrors.length > 0) {
       const snapshots = await db.all("SELECT * FROM bank_snapshots ORDER BY as_of_date");
       return res.status(400).render("snapshots", {
         title: "Snapshot Banca/Cassa",
         snapshots,
         formErrors,
-        formData: { as_of_date, amount, note },
+        formData,
       });
     }
+
+    const noteText = String(note || "");
     await db.run(
       `INSERT INTO bank_snapshots (as_of_date, amount_cents, note)
        VALUES ($1, $2, $3)
        ON CONFLICT(as_of_date) DO UPDATE SET amount_cents = excluded.amount_cents, note = excluded.note, updated_at = CURRENT_TIMESTAMP`,
-      [as_of_date, amountCents, String(note || "")]
+      [start_date, startAmountCents, noteText]
+    );
+    await db.run(
+      `INSERT INTO bank_snapshots (as_of_date, amount_cents, note)
+       VALUES ($1, $2, $3)
+       ON CONFLICT(as_of_date) DO UPDATE SET amount_cents = excluded.amount_cents, note = excluded.note, updated_at = CURRENT_TIMESTAMP`,
+      [end_date, endAmountCents, noteText]
     );
     return res.redirect("/snapshot-banca");
   })
