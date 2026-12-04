@@ -15,6 +15,13 @@ const {
   getCategoryUsage,
   canDeleteCategory,
 } = require("./services/category-guards");
+const {
+  validateMovementForm,
+  validateFamilyForm,
+  validateFamilyExpenseForm,
+  validateCategoryForm,
+  validateSnapshotForm,
+} = require("./services/form-validation");
 
 const app = express();
 app.set("view engine", "ejs");
@@ -32,6 +39,7 @@ app.use(
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
   res.locals.formatEuro = (cents) => `${centsToEuros(cents)} €`;
+  res.locals.currentPath = req.path;
   next();
 });
 
@@ -121,6 +129,8 @@ app.get(
       title: "Categorie",
       categories,
       errorMessage: req.query.error || null,
+      formErrors: [],
+      formData: {},
     });
   })
 );
@@ -130,8 +140,16 @@ app.post(
   requireWriteRole,
   asyncRoute(async (req, res) => {
     const { name, kind } = req.body;
-    if (!name || !["entrata", "uscita"].includes(kind)) {
-      return res.status(400).send("Dati categoria non validi");
+    const formErrors = validateCategoryForm({ name, kind });
+    if (formErrors.length > 0) {
+      const categories = await db.all("SELECT * FROM categories ORDER BY kind, name");
+      return res.status(400).render("categories", {
+        title: "Categorie",
+        categories,
+        errorMessage: null,
+        formErrors,
+        formData: { name, kind },
+      });
     }
     await db.run("INSERT INTO categories (name, kind) VALUES ($1, $2)", [
       name.trim(),
@@ -170,7 +188,13 @@ app.get(
        JOIN categories c ON c.id = m.category_id
        ORDER BY m.event_date DESC, m.id DESC`
     );
-    return res.render("movements", { title: "Movimenti", categories, movements });
+    return res.render("movements", {
+      title: "Movimenti",
+      categories,
+      movements,
+      formErrors: [],
+      formData: {},
+    });
   })
 );
 
@@ -180,19 +204,38 @@ app.post(
   asyncRoute(async (req, res) => {
     const { name, kind, event_date, description, amount, category_id } = req.body;
     const amountCents = eurosToCents(amount);
-    if (
-      !name ||
-      !["entrata", "uscita"].includes(kind) ||
-      !event_date ||
-      amountCents == null ||
-      amountCents < 0
-    ) {
-      return res.status(400).send("Dati movimento non validi");
+    const numericCategoryId = Number(category_id);
+    const categories = await db.all("SELECT id, name, kind FROM categories ORDER BY kind, name");
+    const allowedCategoryIds = categories
+      .filter((category) => category.kind === kind)
+      .map((category) => category.id);
+    const formErrors = validateMovementForm({
+      name,
+      kind,
+      eventDate: event_date,
+      amountCents,
+      categoryId: numericCategoryId,
+      allowedCategoryIds,
+    });
+    if (formErrors.length > 0) {
+      const movements = await db.all(
+        `SELECT m.*, c.name AS category_name
+         FROM movements m
+         JOIN categories c ON c.id = m.category_id
+         ORDER BY m.event_date DESC, m.id DESC`
+      );
+      return res.status(400).render("movements", {
+        title: "Movimenti",
+        categories,
+        movements,
+        formErrors,
+        formData: { name, kind, event_date, description, amount, category_id },
+      });
     }
     await db.run(
       `INSERT INTO movements (name, kind, category_id, event_date, description, amount_cents)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [name.trim(), kind, Number(category_id), event_date, description || "", amountCents]
+      [name.trim(), kind, numericCategoryId, event_date, description || "", amountCents]
     );
     return res.redirect("/movimenti");
   })
@@ -223,6 +266,10 @@ app.get(
       expenses,
       categories,
       balances,
+      familyFormErrors: [],
+      familyFormData: {},
+      expenseFormErrors: [],
+      expenseFormData: {},
     });
   })
 );
@@ -233,7 +280,35 @@ app.post(
   asyncRoute(async (req, res) => {
     const name = String(req.body.name || "").trim();
     const notes = String(req.body.notes || "").trim();
-    if (!name) return res.status(400).send("Nome famiglia obbligatorio");
+    const familyFormErrors = validateFamilyForm({ name });
+    if (familyFormErrors.length > 0) {
+      const families = await db.all("SELECT * FROM families ORDER BY name");
+      const expenses = await db.all(
+        `SELECT fe.*, f.name AS family_name, c.name AS category_name
+        FROM family_expenses fe
+        JOIN families f ON f.id = fe.family_id
+        LEFT JOIN categories c ON c.id = fe.category_id
+        ORDER BY fe.event_date DESC, fe.id DESC`
+      );
+      const categories = await db.all(
+        "SELECT id, name FROM categories WHERE kind = 'uscita' ORDER BY name"
+      );
+      const balances = computeFamilyBalances(
+        families.map((f) => ({ id: f.id, name: f.name })),
+        expenses.map((e) => ({ family_id: e.family_id, amount_cents: e.amount_cents }))
+      );
+      return res.status(400).render("families", {
+        title: "Famiglie",
+        families,
+        expenses,
+        categories,
+        balances,
+        familyFormErrors,
+        familyFormData: { name, notes },
+        expenseFormErrors: [],
+        expenseFormData: {},
+      });
+    }
     await db.run("INSERT INTO families (name, notes) VALUES ($1, $2)", [name, notes]);
     return res.redirect("/famiglie");
   })
@@ -245,18 +320,53 @@ app.post(
   asyncRoute(async (req, res) => {
     const { family_id, amount, event_date, description, category_id } = req.body;
     const amountCents = eurosToCents(amount);
-    if (!family_id || !event_date || amountCents == null || amountCents < 0) {
-      return res.status(400).send("Dati spesa famiglia non validi");
+    const numericFamilyId = Number(family_id);
+    const numericCategoryId = category_id ? Number(category_id) : null;
+    const families = await db.all("SELECT * FROM families ORDER BY name");
+    const expenses = await db.all(
+      `SELECT fe.*, f.name AS family_name, c.name AS category_name
+      FROM family_expenses fe
+      JOIN families f ON f.id = fe.family_id
+      LEFT JOIN categories c ON c.id = fe.category_id
+      ORDER BY fe.event_date DESC, fe.id DESC`
+    );
+    const categories = await db.all(
+      "SELECT id, name FROM categories WHERE kind = 'uscita' ORDER BY name"
+    );
+    const allowedExpenseCategoryIds = categories.map((category) => category.id);
+    const expenseFormErrors = validateFamilyExpenseForm({
+      familyId: numericFamilyId,
+      eventDate: event_date,
+      amountCents,
+      categoryId: numericCategoryId,
+      allowedExpenseCategoryIds,
+    });
+    if (expenseFormErrors.length > 0) {
+      const balances = computeFamilyBalances(
+        families.map((f) => ({ id: f.id, name: f.name })),
+        expenses.map((e) => ({ family_id: e.family_id, amount_cents: e.amount_cents }))
+      );
+      return res.status(400).render("families", {
+        title: "Famiglie",
+        families,
+        expenses,
+        categories,
+        balances,
+        familyFormErrors: [],
+        familyFormData: {},
+        expenseFormErrors,
+        expenseFormData: { family_id, amount, event_date, description, category_id },
+      });
     }
     await db.run(
       `INSERT INTO family_expenses (family_id, amount_cents, event_date, description, category_id)
        VALUES ($1, $2, $3, $4, $5)`,
       [
-        Number(family_id),
+        numericFamilyId,
         amountCents,
         event_date,
         String(description || ""),
-        category_id ? Number(category_id) : null,
+        numericCategoryId,
       ]
     );
     return res.redirect("/famiglie");
@@ -270,7 +380,12 @@ app.get(
     const snapshots = await db.all(
       "SELECT * FROM bank_snapshots ORDER BY as_of_date"
     );
-    return res.render("snapshots", { title: "Snapshot Banca/Cassa", snapshots });
+    return res.render("snapshots", {
+      title: "Snapshot Banca/Cassa",
+      snapshots,
+      formErrors: [],
+      formData: {},
+    });
   })
 );
 
@@ -280,8 +395,15 @@ app.post(
   asyncRoute(async (req, res) => {
     const { as_of_date, amount, note } = req.body;
     const amountCents = eurosToCents(amount);
-    if (!as_of_date || amountCents == null) {
-      return res.status(400).send("Dati snapshot non validi");
+    const formErrors = validateSnapshotForm({ asOfDate: as_of_date, amountCents });
+    if (formErrors.length > 0) {
+      const snapshots = await db.all("SELECT * FROM bank_snapshots ORDER BY as_of_date");
+      return res.status(400).render("snapshots", {
+        title: "Snapshot Banca/Cassa",
+        snapshots,
+        formErrors,
+        formData: { as_of_date, amount, note },
+      });
     }
     await db.run(
       `INSERT INTO bank_snapshots (as_of_date, amount_cents, note)

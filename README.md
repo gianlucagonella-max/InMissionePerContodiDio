@@ -75,3 +75,11 @@ I test coprono:
 - Per uso contemporaneo da più terminali/operatori, usare **Postgres** tramite `DATABASE_URL`.
 - Evitare SQLite in deployment condiviso: è previsto solo come fallback locale.
 - Le migrazioni sono separate per engine (`*.postgres.sql` e `*.sqlite.sql`) e vengono applicate automaticamente all'avvio.
+
+## Note UI/UX (uso operativo)
+
+- Tutte le pagine mostrano navigazione coerente e stato attivo della sezione corrente.
+- Nei form principali (`Movimenti`, `Famiglie`, `Categorie`, `Snapshot`) gli errori sono mostrati in italiano, vicino al contesto, con indicazioni su come correggere.
+- In `Movimenti`, il tipo `entrata/uscita` filtra automaticamente le categorie disponibili per ridurre errori di selezione.
+- In caso di errore di compilazione, i valori già inseriti restano nel form per evitare reinserimento manuale.
+- Le tabelle mostrano messaggi di stato chiari quando non sono presenti dati.

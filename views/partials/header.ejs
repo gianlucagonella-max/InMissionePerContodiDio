@@ -7,20 +7,23 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <header>
-      <h1>Gestionale San Vincenzo</h1>
+    <header class="topbar">
+      <div class="topbar-main">
+        <h1>Gestionale San Vincenzo</h1>
+        <p class="subtitle">Contabilità semplificata per la parrocchia</p>
+      </div>
       <% if (user) { %>
-      <p>
+      <p class="user-badge">
         Accesso: <strong><%= user.username %></strong> (<%= user.role %>)
       </p>
-      <nav>
-        <a href="/">Dashboard</a>
-        <a href="/movimenti">Movimenti</a>
-        <a href="/categorie">Categorie</a>
-        <a href="/famiglie">Famiglie</a>
-        <a href="/snapshot-banca">Snapshot banca/cassa</a>
+      <nav class="main-nav" aria-label="Navigazione principale">
+        <a class="<%= currentPath === '/' ? 'active' : '' %>" href="/">Dashboard</a>
+        <a class="<%= currentPath === '/movimenti' ? 'active' : '' %>" href="/movimenti">Movimenti</a>
+        <a class="<%= currentPath === '/categorie' ? 'active' : '' %>" href="/categorie">Categorie</a>
+        <a class="<%= currentPath === '/famiglie' ? 'active' : '' %>" href="/famiglie">Famiglie</a>
+        <a class="<%= currentPath === '/snapshot-banca' ? 'active' : '' %>" href="/snapshot-banca">Snapshot banca/cassa</a>
       </nav>
-      <form action="/logout" method="post">
+      <form action="/logout" method="post" class="logout-form">
         <button type="submit">Esci</button>
       </form>
       <% } %>
