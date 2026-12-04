@@ -4,18 +4,26 @@ const path = require("path");
 const request = require("supertest");
 
 const dbPath = path.join(os.tmpdir(), `sv-test-${Date.now()}.sqlite`);
+process.env.DB_CLIENT = "sqlite";
 process.env.DB_PATH = dbPath;
 
 // eslint-disable-next-line global-require
-const { app } = require("../src/server");
+const { app, ensureBootstrapped } = require("../src/server");
 
 describe("write permissions", () => {
+  beforeAll(async () => {
+    await ensureBootstrapped();
+  });
+
   afterAll(() => {
-    try {
-      fs.unlinkSync(dbPath);
-    } catch (_) {
-      // ignore
-    }
+    const artifacts = [dbPath, `${dbPath}-shm`, `${dbPath}-wal`];
+    artifacts.forEach((file) => {
+      try {
+        fs.unlinkSync(file);
+      } catch (_) {
+        // ignore
+      }
+    });
   });
 
   it("blocks consultazione profile from write actions", async () => {
