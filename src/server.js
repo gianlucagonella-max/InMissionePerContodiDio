@@ -34,6 +34,12 @@ const {
   validateCategoryForm,
   validateSnapshotForm,
 } = require("./services/form-validation");
+const {
+  parsePage,
+  buildPagination,
+  slicePage,
+  withPaginationUrls,
+} = require("./services/pagination");
 
 const isProduction = process.env.NODE_ENV === "production";
 if (isProduction && !process.env.SESSION_SECRET) {
@@ -80,6 +86,19 @@ function asyncRoute(handler) {
   return (req, res, next) => {
     Promise.resolve(handler(req, res, next)).catch(next);
   };
+}
+
+async function countRows(sql, params = []) {
+  const row = await db.get(sql, params);
+  return Number(row?.count || 0);
+}
+
+function paginationFromQuery(req, totalCount, pageParam = "page") {
+  const pagination = buildPagination({
+    page: parsePage(req.query[pageParam]),
+    totalCount,
+  });
+  return withPaginationUrls(pagination, req.path, req.query, pageParam);
 }
 
 async function loadYearChartData(reportYear) {
@@ -130,6 +149,15 @@ app.get(
     );
     // Stessa formula del report: uscite = movimenti uscita + spese famiglie.
     const totals = computeTotals(movements, totalFamilyExpenses);
+    const balancesPagination = withPaginationUrls(
+      buildPagination({
+        page: parsePage(req.query.page),
+        totalCount: familyBalances.length,
+      }),
+      "/",
+      { year: reportYear }
+    );
+    const pagedFamilyBalances = slicePage(familyBalances, balancesPagination);
 
     const snapshots = await db.all(
       "SELECT as_of_date, amount_cents FROM bank_snapshots ORDER BY as_of_date"
@@ -141,7 +169,8 @@ app.get(
       title: "Gestionale San Vincenzo",
       reportYear,
       totals,
-      familyBalances,
+      familyBalances: pagedFamilyBalances,
+      balancesPagination,
       totalFamilyExpenses,
       yearMovement,
       snapshotStartDate: resolved.startDate,
@@ -295,14 +324,25 @@ app.post("/logout", requireAuth, (req, res) => {
   req.session.destroy(() => res.redirect("/login"));
 });
 
+async function loadCategoriesPage(req) {
+  const totalCount = await countRows("SELECT COUNT(*) AS count FROM categories");
+  const pagination = paginationFromQuery(req, totalCount);
+  const categories = await db.all(
+    "SELECT * FROM categories ORDER BY kind, name LIMIT $1 OFFSET $2",
+    [pagination.limit, pagination.offset]
+  );
+  return { categories, pagination };
+}
+
 app.get(
   "/categorie",
   requireAuth,
   asyncRoute(async (req, res) => {
-    const categories = await db.all("SELECT * FROM categories ORDER BY kind, name");
+    const { categories, pagination } = await loadCategoriesPage(req);
     return res.render("categories", {
       title: "Categorie",
       categories,
+      pagination,
       errorMessage: req.query.error || null,
       formErrors: [],
       formData: {},
@@ -317,10 +357,11 @@ app.post(
     const { name, kind } = req.body;
     const formErrors = validateCategoryForm({ name, kind });
     if (formErrors.length > 0) {
-      const categories = await db.all("SELECT * FROM categories ORDER BY kind, name");
+      const { categories, pagination } = await loadCategoriesPage(req);
       return res.status(400).render("categories", {
         title: "Categorie",
         categories,
+        pagination,
         errorMessage: null,
         formErrors,
         formData: { name, kind },
@@ -350,6 +391,20 @@ app.post(
   })
 );
 
+async function loadMovementsPage(req) {
+  const totalCount = await countRows("SELECT COUNT(*) AS count FROM movements");
+  const pagination = paginationFromQuery(req, totalCount);
+  const movements = await db.all(
+    `SELECT m.*, c.name AS category_name
+     FROM movements m
+     JOIN categories c ON c.id = m.category_id
+     ORDER BY m.event_date DESC, m.id DESC
+     LIMIT $1 OFFSET $2`,
+    [pagination.limit, pagination.offset]
+  );
+  return { movements, pagination };
+}
+
 app.get(
   "/movimenti",
   requireAuth,
@@ -357,16 +412,12 @@ app.get(
     const categories = await db.all(
       "SELECT id, name, kind FROM categories ORDER BY kind, name"
     );
-    const movements = await db.all(
-      `SELECT m.*, c.name AS category_name
-       FROM movements m
-       JOIN categories c ON c.id = m.category_id
-       ORDER BY m.event_date DESC, m.id DESC`
-    );
+    const { movements, pagination } = await loadMovementsPage(req);
     return res.render("movements", {
       title: "Movimenti",
       categories,
       movements,
+      pagination,
       formErrors: [],
       formData: {},
     });
@@ -393,16 +444,12 @@ app.post(
       allowedCategoryIds,
     });
     if (formErrors.length > 0) {
-      const movements = await db.all(
-        `SELECT m.*, c.name AS category_name
-         FROM movements m
-         JOIN categories c ON c.id = m.category_id
-         ORDER BY m.event_date DESC, m.id DESC`
-      );
+      const { movements, pagination } = await loadMovementsPage(req);
       return res.status(400).render("movements", {
         title: "Movimenti",
         categories,
         movements,
+        pagination,
         formErrors,
         formData: { name, kind, event_date, description, amount, category_id },
       });
@@ -416,31 +463,76 @@ app.post(
   })
 );
 
+async function loadFamiliesPage(req) {
+  const families = await db.all("SELECT * FROM families ORDER BY name");
+  const expenseTotals = await db.all(
+    "SELECT family_id, amount_cents FROM family_expenses"
+  );
+  const allBalances = computeFamilyBalances(
+    families.map((f) => ({ id: f.id, name: f.name })),
+    expenseTotals
+  );
+
+  const balancesQuery = {};
+  if (req.query.page) balancesQuery.page = req.query.page;
+  const balancesPagination = withPaginationUrls(
+    buildPagination({
+      page: parsePage(req.query.balances_page),
+      totalCount: allBalances.length,
+    }),
+    "/famiglie",
+    balancesQuery,
+    "balances_page"
+  );
+  const balances = slicePage(allBalances, balancesPagination);
+
+  const expensesTotal = await countRows(
+    "SELECT COUNT(*) AS count FROM family_expenses"
+  );
+  const expensesQuery = {};
+  if (req.query.balances_page) {
+    expensesQuery.balances_page = req.query.balances_page;
+  }
+  const expensesPagination = withPaginationUrls(
+    buildPagination({
+      page: parsePage(req.query.page),
+      totalCount: expensesTotal,
+    }),
+    "/famiglie",
+    expensesQuery,
+    "page"
+  );
+  const expenses = await db.all(
+    `SELECT fe.*, f.name AS family_name, c.name AS category_name
+     FROM family_expenses fe
+     JOIN families f ON f.id = fe.family_id
+     LEFT JOIN categories c ON c.id = fe.category_id
+     ORDER BY fe.event_date DESC, fe.id DESC
+     LIMIT $1 OFFSET $2`,
+    [expensesPagination.limit, expensesPagination.offset]
+  );
+  const categories = await db.all(
+    "SELECT id, name FROM categories WHERE kind = 'uscita' ORDER BY name"
+  );
+
+  return {
+    families,
+    expenses,
+    categories,
+    balances,
+    balancesPagination,
+    expensesPagination,
+  };
+}
+
 app.get(
   "/famiglie",
   requireAuth,
   asyncRoute(async (req, res) => {
-    const families = await db.all("SELECT * FROM families ORDER BY name");
-    const expenses = await db.all(
-      `SELECT fe.*, f.name AS family_name, c.name AS category_name
-      FROM family_expenses fe
-      JOIN families f ON f.id = fe.family_id
-      LEFT JOIN categories c ON c.id = fe.category_id
-      ORDER BY fe.event_date DESC, fe.id DESC`
-    );
-    const categories = await db.all(
-      "SELECT id, name FROM categories WHERE kind = 'uscita' ORDER BY name"
-    );
-    const balances = computeFamilyBalances(
-      families.map((f) => ({ id: f.id, name: f.name })),
-      expenses.map((e) => ({ family_id: e.family_id, amount_cents: e.amount_cents }))
-    );
+    const pageData = await loadFamiliesPage(req);
     return res.render("families", {
       title: "Famiglie",
-      families,
-      expenses,
-      categories,
-      balances,
+      ...pageData,
       familyFormErrors: [],
       familyFormData: {},
       expenseFormErrors: [],
@@ -457,27 +549,10 @@ app.post(
     const notes = String(req.body.notes || "").trim();
     const familyFormErrors = validateFamilyForm({ name });
     if (familyFormErrors.length > 0) {
-      const families = await db.all("SELECT * FROM families ORDER BY name");
-      const expenses = await db.all(
-        `SELECT fe.*, f.name AS family_name, c.name AS category_name
-        FROM family_expenses fe
-        JOIN families f ON f.id = fe.family_id
-        LEFT JOIN categories c ON c.id = fe.category_id
-        ORDER BY fe.event_date DESC, fe.id DESC`
-      );
-      const categories = await db.all(
-        "SELECT id, name FROM categories WHERE kind = 'uscita' ORDER BY name"
-      );
-      const balances = computeFamilyBalances(
-        families.map((f) => ({ id: f.id, name: f.name })),
-        expenses.map((e) => ({ family_id: e.family_id, amount_cents: e.amount_cents }))
-      );
+      const pageData = await loadFamiliesPage(req);
       return res.status(400).render("families", {
         title: "Famiglie",
-        families,
-        expenses,
-        categories,
-        balances,
+        ...pageData,
         familyFormErrors,
         familyFormData: { name, notes },
         expenseFormErrors: [],
@@ -497,19 +572,11 @@ app.post(
     const amountCents = eurosToCents(amount);
     const numericFamilyId = Number(family_id);
     const numericCategoryId = category_id ? Number(category_id) : null;
-    const families = await db.all("SELECT * FROM families ORDER BY name");
-    const expenses = await db.all(
-      `SELECT fe.*, f.name AS family_name, c.name AS category_name
-      FROM family_expenses fe
-      JOIN families f ON f.id = fe.family_id
-      LEFT JOIN categories c ON c.id = fe.category_id
-      ORDER BY fe.event_date DESC, fe.id DESC`
+    const pageData = await loadFamiliesPage(req);
+    const allowedExpenseCategoryIds = pageData.categories.map((category) =>
+      Number(category.id)
     );
-    const categories = await db.all(
-      "SELECT id, name FROM categories WHERE kind = 'uscita' ORDER BY name"
-    );
-    const allowedExpenseCategoryIds = categories.map((category) => Number(category.id));
-    const allowedFamilyIds = families.map((family) => Number(family.id));
+    const allowedFamilyIds = pageData.families.map((family) => Number(family.id));
     const expenseFormErrors = validateFamilyExpenseForm({
       familyId: numericFamilyId,
       eventDate: event_date,
@@ -519,16 +586,9 @@ app.post(
       allowedFamilyIds,
     });
     if (expenseFormErrors.length > 0) {
-      const balances = computeFamilyBalances(
-        families.map((f) => ({ id: f.id, name: f.name })),
-        expenses.map((e) => ({ family_id: e.family_id, amount_cents: e.amount_cents }))
-      );
       return res.status(400).render("families", {
         title: "Famiglie",
-        families,
-        expenses,
-        categories,
-        balances,
+        ...pageData,
         familyFormErrors: [],
         familyFormData: {},
         expenseFormErrors,
@@ -550,25 +610,53 @@ app.post(
   })
 );
 
-async function loadFamilyReportData(familyId, reportYear) {
+async function loadFamilyReportData(familyId, reportYear, options = {}) {
+  const { paginationReq = null } = options;
   const family = await db.get("SELECT id, name, notes FROM families WHERE id = $1", [
     familyId,
   ]);
   if (!family) return null;
 
   const { startDate, endDate } = yearDateBounds(reportYear);
-  const expenses = await db.all(
-    `SELECT fe.event_date, fe.description, fe.amount_cents, c.name AS category_name
-     FROM family_expenses fe
-     LEFT JOIN categories c ON c.id = fe.category_id
-     WHERE fe.family_id = $1 AND fe.event_date >= $2 AND fe.event_date <= $3
-     ORDER BY fe.event_date ASC, fe.id ASC`,
+  const totalsRow = await db.get(
+    `SELECT COUNT(*) AS count, COALESCE(SUM(amount_cents), 0) AS total_cents
+     FROM family_expenses
+     WHERE family_id = $1 AND event_date >= $2 AND event_date <= $3`,
     [familyId, startDate, endDate]
   );
-  const totalExpenseCents = expenses.reduce(
-    (sum, expense) => sum + toCents(expense.amount_cents),
-    0
-  );
+  const totalCount = Number(totalsRow?.count || 0);
+  const totalExpenseCents = toCents(totalsRow?.total_cents || 0);
+
+  let pagination = null;
+  let expenses;
+  if (paginationReq) {
+    pagination = withPaginationUrls(
+      buildPagination({
+        page: parsePage(paginationReq.query.page),
+        totalCount,
+      }),
+      `/famiglie/${familyId}/report`,
+      { year: reportYear }
+    );
+    expenses = await db.all(
+      `SELECT fe.event_date, fe.description, fe.amount_cents, c.name AS category_name
+       FROM family_expenses fe
+       LEFT JOIN categories c ON c.id = fe.category_id
+       WHERE fe.family_id = $1 AND fe.event_date >= $2 AND fe.event_date <= $3
+       ORDER BY fe.event_date ASC, fe.id ASC
+       LIMIT $4 OFFSET $5`,
+      [familyId, startDate, endDate, pagination.limit, pagination.offset]
+    );
+  } else {
+    expenses = await db.all(
+      `SELECT fe.event_date, fe.description, fe.amount_cents, c.name AS category_name
+       FROM family_expenses fe
+       LEFT JOIN categories c ON c.id = fe.category_id
+       WHERE fe.family_id = $1 AND fe.event_date >= $2 AND fe.event_date <= $3
+       ORDER BY fe.event_date ASC, fe.id ASC`,
+      [familyId, startDate, endDate]
+    );
+  }
 
   return {
     family: {
@@ -578,6 +666,7 @@ async function loadFamilyReportData(familyId, reportYear) {
     },
     reportYear,
     expenses,
+    pagination,
     totalExpenseCents,
     generatedAt: new Intl.DateTimeFormat("it-IT", {
       timeZone: "Europe/Rome",
@@ -613,7 +702,9 @@ app.get(
       return res.status(404).send("Famiglia non trovata.");
     }
     const reportYear = parseReportYear(req.query.year);
-    const data = await loadFamilyReportData(familyId, reportYear);
+    const data = await loadFamilyReportData(familyId, reportYear, {
+      paginationReq: req,
+    });
     if (!data) {
       return res.status(404).send("Famiglia non trovata.");
     }
@@ -650,20 +741,44 @@ app.get(
   })
 );
 
+async function loadSnapshotsPage(req) {
+  const reportYear = parseReportYear(req.query.year);
+  const allSnapshots = await db.all(
+    "SELECT * FROM bank_snapshots ORDER BY as_of_date"
+  );
+  const resolved = resolveYearSnapshots(allSnapshots, reportYear);
+  const startRow = allSnapshots.find((row) => row.as_of_date === resolved.startDate);
+  const endRow = allSnapshots.find((row) => row.as_of_date === resolved.endDate);
+  const pagination = withPaginationUrls(
+    buildPagination({
+      page: parsePage(req.query.page),
+      totalCount: allSnapshots.length,
+    }),
+    "/snapshot-banca",
+    { year: req.query.year }
+  );
+  const snapshots = slicePage(allSnapshots, pagination);
+  return {
+    reportYear,
+    snapshots,
+    pagination,
+    resolved,
+    startRow,
+    endRow,
+    allSnapshots,
+  };
+}
+
 app.get(
   "/snapshot-banca",
   requireAuth,
   asyncRoute(async (req, res) => {
-    const reportYear = parseReportYear(req.query.year);
-    const snapshots = await db.all(
-      "SELECT * FROM bank_snapshots ORDER BY as_of_date"
-    );
-    const resolved = resolveYearSnapshots(snapshots, reportYear);
-    const startRow = snapshots.find((row) => row.as_of_date === resolved.startDate);
-    const endRow = snapshots.find((row) => row.as_of_date === resolved.endDate);
+    const { snapshots, pagination, resolved, startRow, endRow } =
+      await loadSnapshotsPage(req);
     return res.render("snapshots", {
       title: "Snapshot Banca/Cassa",
       snapshots,
+      pagination,
       formErrors: [],
       formData: {
         start_date: resolved.startDate,
@@ -698,10 +813,11 @@ app.post(
       note,
     };
     if (formErrors.length > 0) {
-      const snapshots = await db.all("SELECT * FROM bank_snapshots ORDER BY as_of_date");
+      const { snapshots, pagination } = await loadSnapshotsPage(req);
       return res.status(400).render("snapshots", {
         title: "Snapshot Banca/Cassa",
         snapshots,
+        pagination,
         formErrors,
         formData,
       });

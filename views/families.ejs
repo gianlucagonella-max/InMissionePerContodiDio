@@ -94,6 +94,7 @@
       <% } %>
     </tbody>
   </table>
+  <%- include("partials/pagination", { pagination: balancesPagination }) %>
 </section>
 
 <section>
@@ -127,5 +128,6 @@
       <% } %>
     </tbody>
   </table>
+  <%- include("partials/pagination", { pagination: expensesPagination }) %>
 </section>
 <%- include("partials/footer") %>

@@ -1,0 +1,15 @@
+<% if (typeof pagination !== "undefined" && pagination && pagination.showControls) { %>
+<nav class="pagination" aria-label="Paginazione">
+  <% if (pagination.hasPrev) { %>
+  <a class="button-link pagination-link" href="<%= pagination.prevUrl %>">Precedente</a>
+  <% } else { %>
+  <span class="pagination-link pagination-disabled" aria-disabled="true">Precedente</span>
+  <% } %>
+  <span class="pagination-status">Pagina <%= pagination.page %> di <%= pagination.totalPages %></span>
+  <% if (pagination.hasNext) { %>
+  <a class="button-link pagination-link" href="<%= pagination.nextUrl %>">Successiva</a>
+  <% } else { %>
+  <span class="pagination-link pagination-disabled" aria-disabled="true">Successiva</span>
+  <% } %>
+</nav>
+<% } %>
