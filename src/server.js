@@ -514,6 +514,23 @@ async function loadFamilyReportData(familyId, reportYear) {
 }
 
 app.get(
+  "/famiglie/report",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const familyId = Number(req.query.family_id);
+    const reportYear = parseReportYear(req.query.year);
+    if (!Number.isInteger(familyId) || familyId <= 0) {
+      return res.status(400).send("Seleziona una famiglia.");
+    }
+    const family = await db.get("SELECT id FROM families WHERE id = $1", [familyId]);
+    if (!family) {
+      return res.status(404).send("Famiglia non trovata.");
+    }
+    return res.redirect(`/famiglie/${familyId}/report?year=${reportYear}`);
+  })
+);
+
+app.get(
   "/famiglie/:id/report",
   requireAuth,
   asyncRoute(async (req, res) => {
@@ -526,8 +543,10 @@ app.get(
     if (!data) {
       return res.status(404).send("Famiglia non trovata.");
     }
+    const families = await db.all("SELECT id, name FROM families ORDER BY name");
     return res.render("family-report", {
       title: `Scheda famiglia — ${data.family.name}`,
+      families: families.map((row) => ({ id: Number(row.id), name: row.name })),
       ...data,
     });
   })

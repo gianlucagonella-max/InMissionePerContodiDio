@@ -111,6 +111,30 @@ describe("family report", () => {
     expect(response.text).toContain(
       `/famiglie/${familyId}/report/esporta?year=2027`
     );
+    expect(response.text).toContain('name="family_id"');
+    expect(response.text).toContain(`value="${familyId}"`);
+    expect(response.text).toContain(`value="${otherFamilyId}"`);
+    expect(response.text).toContain("Famiglia Verdi");
+  });
+
+  it("switches family via selector hub and shows that family's saldo", async () => {
+    const agent = await loginConsultazione();
+    await agent
+      .get(`/famiglie/report?family_id=${otherFamilyId}&year=2027`)
+      .expect(302)
+      .expect("Location", `/famiglie/${otherFamilyId}/report?year=2027`);
+
+    const response = await agent
+      .get(`/famiglie/${otherFamilyId}/report?year=2027`)
+      .expect(200);
+
+    expect(response.text).toContain("Famiglia Verdi");
+    expect(response.text).toContain("Spesa altra famiglia");
+    expect(response.text).toContain("200.00 €");
+    expect(response.text).not.toContain("Supporto mensile");
+    expect(response.text).toContain(
+      `/famiglie/${otherFamilyId}/report/esporta?year=2027`
+    );
   });
 
   it("renders printable single-family export with logo and totals", async () => {

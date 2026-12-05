@@ -2,10 +2,18 @@
 <section>
   <h2>Scheda famiglia</h2>
   <p class="muted page-intro">
-    Dettaglio spese e saldo per <strong><%= family.name %></strong>.
-    Il saldo famiglia è la somma delle sole spese registrate per questa famiglia.
+    Seleziona la famiglia per vedere spese e saldo.
+    Il saldo famiglia è la somma delle sole spese registrate per quella famiglia.
   </p>
-  <form action="/famiglie/<%= family.id %>/report" method="get" class="inline-export-form">
+  <form action="/famiglie/report" method="get" class="inline-export-form" id="family-report-form">
+    <label>
+      Famiglia
+      <select name="family_id" required onchange="this.form.submit()">
+        <% (families || []).forEach((row) => { %>
+        <option value="<%= row.id %>" <%= Number(row.id) === Number(family.id) ? "selected" : "" %>><%= row.name %></option>
+        <% }) %>
+      </select>
+    </label>
     <label>
       Anno
       <input type="number" name="year" min="2000" max="2100" value="<%= reportYear %>" />
