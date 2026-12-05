@@ -12,6 +12,8 @@ const {
   computeYearMovement,
   resolveYearSnapshots,
   parseReportYear,
+  yearDateBounds,
+  toCents,
 } = require("./services/balances");
 const {
   getCategoryUsage,
@@ -25,6 +27,11 @@ const {
   validateSnapshotForm,
 } = require("./services/form-validation");
 
+const isProduction = process.env.NODE_ENV === "production";
+if (isProduction && !process.env.SESSION_SECRET) {
+  throw new Error("SESSION_SECRET è obbligatorio in produzione.");
+}
+
 const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "..", "views"));
@@ -35,6 +42,11 @@ app.use(
     secret: process.env.SESSION_SECRET || "san-vincenzo-dev-secret",
     resave: false,
     saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProduction,
+    },
   })
 );
 
@@ -56,12 +68,18 @@ app.get(
   requireAuth,
   asyncRoute(async (req, res) => {
     const reportYear = parseReportYear(req.query.year);
+    const { startDate, endDate } = yearDateBounds(reportYear);
     const movements = await db.all(
-      "SELECT id, kind, amount_cents FROM movements ORDER BY event_date DESC"
+      `SELECT id, kind, amount_cents FROM movements
+       WHERE event_date >= $1 AND event_date <= $2
+       ORDER BY event_date DESC`,
+      [startDate, endDate]
     );
     const families = await db.all("SELECT id, name FROM families ORDER BY name");
     const expenses = await db.all(
-      "SELECT family_id, amount_cents FROM family_expenses"
+      `SELECT family_id, amount_cents FROM family_expenses
+       WHERE event_date >= $1 AND event_date <= $2`,
+      [startDate, endDate]
     );
     const familyBalances = computeFamilyBalances(families, expenses);
     const totalFamilyExpenses = familyBalances.reduce(
@@ -97,24 +115,24 @@ app.get(
   requireAuth,
   asyncRoute(async (req, res) => {
     const reportYear = parseReportYear(req.query.year);
-    const yearPrefix = `${reportYear}-`;
+    const { startDate, endDate } = yearDateBounds(reportYear);
 
     const movements = await db.all(
       `SELECT m.name, m.kind, m.event_date, m.description, m.amount_cents, c.name AS category_name
        FROM movements m
        JOIN categories c ON c.id = m.category_id
-       WHERE m.event_date LIKE $1
+       WHERE m.event_date >= $1 AND m.event_date <= $2
        ORDER BY m.event_date ASC, m.id ASC`,
-      [`${yearPrefix}%`]
+      [startDate, endDate]
     );
 
     const familyExpenses = await db.all(
       `SELECT f.name AS family_name, fe.event_date, fe.description, fe.amount_cents
        FROM family_expenses fe
        JOIN families f ON f.id = fe.family_id
-       WHERE fe.event_date LIKE $1
+       WHERE fe.event_date >= $1 AND fe.event_date <= $2
        ORDER BY f.name ASC, fe.event_date ASC, fe.id ASC`,
-      [`${yearPrefix}%`]
+      [startDate, endDate]
     );
     const familyExpenseMap = new Map();
     familyExpenses.forEach((expense) => {
@@ -126,11 +144,11 @@ app.get(
         });
       }
       const familyRow = familyExpenseMap.get(expense.family_name);
-      familyRow.totalExpenseCents += expense.amount_cents;
+      familyRow.totalExpenseCents += toCents(expense.amount_cents);
       familyRow.rows.push({
         eventDate: expense.event_date,
         description: expense.description || "",
-        amountCents: expense.amount_cents,
+        amountCents: toCents(expense.amount_cents),
       });
     });
     const familyExpenseDetails = [...familyExpenseMap.values()];
@@ -186,7 +204,15 @@ app.post(
         error: "Credenziali non valide",
       });
     }
-    req.session.user = { id: user.id, username: user.username, role: user.role };
+    const sessionUser = {
+      id: Number(user.id),
+      username: user.username,
+      role: user.role,
+    };
+    await new Promise((resolve, reject) => {
+      req.session.regenerate((err) => (err ? reject(err) : resolve()));
+    });
+    req.session.user = sessionUser;
     return res.redirect("/");
   })
 );
@@ -283,7 +309,7 @@ app.post(
     const categories = await db.all("SELECT id, name, kind FROM categories ORDER BY kind, name");
     const allowedCategoryIds = categories
       .filter((category) => category.kind === kind)
-      .map((category) => category.id);
+      .map((category) => Number(category.id));
     const formErrors = validateMovementForm({
       name,
       kind,
@@ -408,13 +434,15 @@ app.post(
     const categories = await db.all(
       "SELECT id, name FROM categories WHERE kind = 'uscita' ORDER BY name"
     );
-    const allowedExpenseCategoryIds = categories.map((category) => category.id);
+    const allowedExpenseCategoryIds = categories.map((category) => Number(category.id));
+    const allowedFamilyIds = families.map((family) => Number(family.id));
     const expenseFormErrors = validateFamilyExpenseForm({
       familyId: numericFamilyId,
       eventDate: event_date,
       amountCents,
       categoryId: numericCategoryId,
       allowedExpenseCategoryIds,
+      allowedFamilyIds,
     });
     if (expenseFormErrors.length > 0) {
       const balances = computeFamilyBalances(

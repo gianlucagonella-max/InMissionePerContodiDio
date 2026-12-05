@@ -62,6 +62,14 @@ async function seedDefaults() {
     ["2027-12-31", 0, "Snapshot finale"]
   );
 
+  const isProduction = process.env.NODE_ENV === "production";
+  if (isProduction) {
+    if (!process.env.MODIFICA_PASSWORD || !process.env.CONSULTAZIONE_PASSWORD) {
+      throw new Error(
+        "In produzione impostare MODIFICA_PASSWORD e CONSULTAZIONE_PASSWORD prima del seed."
+      );
+    }
+  }
   const modifyPassword = process.env.MODIFICA_PASSWORD || "modifica123";
   const consultPassword =
     process.env.CONSULTAZIONE_PASSWORD || "consultazione123";

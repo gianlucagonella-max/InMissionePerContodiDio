@@ -28,8 +28,33 @@ describe("form validation messages", () => {
       amountCents: 2300,
       categoryId: 12,
       allowedExpenseCategoryIds: [12, 18],
+      allowedFamilyIds: [3, 5],
     });
     expect(errors).toEqual([]);
+  });
+
+  it("rejects invalid movement dates and unknown family ids", () => {
+    expect(
+      validateMovementForm({
+        name: "Offerta",
+        kind: "entrata",
+        eventDate: "10/02/2027",
+        amountCents: 1000,
+        categoryId: 1,
+        allowedCategoryIds: [1],
+      })
+    ).toContain("Inserisci una data movimento valida (anni 2000–2100).");
+
+    expect(
+      validateFamilyExpenseForm({
+        familyId: 99,
+        eventDate: "2027-01-20",
+        amountCents: 1000,
+        categoryId: 12,
+        allowedExpenseCategoryIds: [12],
+        allowedFamilyIds: [3],
+      })
+    ).toContain("La famiglia selezionata non è valida.");
   });
 
   it("returns italian guidance for required fields", () => {

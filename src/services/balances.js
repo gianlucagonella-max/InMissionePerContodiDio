@@ -1,3 +1,18 @@
+function toCents(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function toDateKey(value) {
+  if (value == null) return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
+  const raw = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  return raw;
+}
+
 /**
  * Aggregate entrate/uscite/saldo from movements.
  * Optional familyExpenseCents are treated as uscite (spese famiglie).
@@ -7,10 +22,11 @@ function computeTotals(movements, familyExpenseCents = 0) {
   let entrate = 0;
   let uscite = 0;
   for (const movement of movements) {
-    if (movement.kind === "entrata") entrate += movement.amount_cents;
-    if (movement.kind === "uscita") uscite += movement.amount_cents;
+    const amount = toCents(movement.amount_cents);
+    if (movement.kind === "entrata") entrate += amount;
+    if (movement.kind === "uscita") uscite += amount;
   }
-  const familyExpenses = Number(familyExpenseCents) || 0;
+  const familyExpenses = toCents(familyExpenseCents);
   uscite += familyExpenses;
   return {
     entrate,
@@ -22,17 +38,22 @@ function computeTotals(movements, familyExpenseCents = 0) {
 function computeFamilyBalances(families, expenses) {
   const expenseMap = new Map();
   for (const e of expenses) {
-    expenseMap.set(e.family_id, (expenseMap.get(e.family_id) || 0) + e.amount_cents);
+    const familyId = Number(e.family_id);
+    expenseMap.set(familyId, (expenseMap.get(familyId) || 0) + toCents(e.amount_cents));
   }
-  return families.map((family) => ({
-    ...family,
-    total_expense_cents: expenseMap.get(family.id) || 0,
-  }));
+  return families.map((family) => {
+    const familyId = Number(family.id);
+    return {
+      ...family,
+      id: familyId,
+      total_expense_cents: expenseMap.get(familyId) || 0,
+    };
+  });
 }
 
 function computeYearMovement(snapshotStartCents, snapshotEndCents) {
   if (snapshotStartCents == null || snapshotEndCents == null) return null;
-  return snapshotEndCents - snapshotStartCents;
+  return toCents(snapshotEndCents) - toCents(snapshotStartCents);
 }
 
 /**
@@ -44,9 +65,14 @@ function resolveYearSnapshots(snapshots, year) {
   const preferredEnd = `${year}-12-31`;
   const yearPrefix = `${year}-`;
   const inYear = (snapshots || [])
-    .filter((row) => String(row.as_of_date || "").startsWith(yearPrefix))
+    .map((row) => ({
+      ...row,
+      as_of_date: toDateKey(row.as_of_date),
+      amount_cents: row.amount_cents == null ? null : toCents(row.amount_cents),
+    }))
+    .filter((row) => row.as_of_date.startsWith(yearPrefix))
     .slice()
-    .sort((a, b) => String(a.as_of_date).localeCompare(String(b.as_of_date)));
+    .sort((a, b) => a.as_of_date.localeCompare(b.as_of_date));
 
   const exactStart = inYear.find((row) => row.as_of_date === preferredStart) || null;
   const exactEnd = inYear.find((row) => row.as_of_date === preferredEnd) || null;
@@ -69,10 +95,20 @@ function parseReportYear(rawYear, fallbackYear = 2027) {
   return fallbackYear;
 }
 
+function yearDateBounds(year) {
+  return {
+    startDate: `${year}-01-01`,
+    endDate: `${year}-12-31`,
+  };
+}
+
 module.exports = {
   computeTotals,
   computeFamilyBalances,
   computeYearMovement,
   resolveYearSnapshots,
   parseReportYear,
+  yearDateBounds,
+  toCents,
+  toDateKey,
 };

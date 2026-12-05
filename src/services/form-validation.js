@@ -6,19 +6,26 @@ function isValidKind(kind) {
   return kind === "entrata" || kind === "uscita";
 }
 
+function normalizeIdList(ids = []) {
+  return ids.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0);
+}
+
 function validateMovementForm(input) {
   const errors = [];
   const { name, kind, eventDate, amountCents, categoryId, allowedCategoryIds = [] } = input;
+  const allowedIds = normalizeIdList(allowedCategoryIds);
 
   if (!hasText(name)) errors.push("Inserisci il nome della voce.");
   if (!isValidKind(kind)) errors.push("Seleziona se il movimento è entrata o uscita.");
-  if (!hasText(eventDate)) errors.push("Seleziona la data del movimento.");
+  if (!isValidIsoDate(eventDate)) {
+    errors.push("Inserisci una data movimento valida (anni 2000–2100).");
+  }
   if (amountCents == null || amountCents < 0) {
     errors.push("Inserisci un importo valido (maggiore o uguale a zero).");
   }
   if (!Number.isInteger(categoryId) || categoryId <= 0) {
     errors.push("Seleziona una categoria.");
-  } else if (allowedCategoryIds.length > 0 && !allowedCategoryIds.includes(categoryId)) {
+  } else if (allowedIds.length > 0 && !allowedIds.includes(categoryId)) {
     errors.push("La categoria selezionata non è coerente con il tipo di movimento.");
   }
 
@@ -38,16 +45,23 @@ function validateFamilyExpenseForm(input) {
     amountCents,
     categoryId,
     allowedExpenseCategoryIds = [],
+    allowedFamilyIds = [],
   } = input;
+  const allowedCategoryIds = normalizeIdList(allowedExpenseCategoryIds);
+  const familyIds = normalizeIdList(allowedFamilyIds);
 
   if (!Number.isInteger(familyId) || familyId <= 0) {
     errors.push("Seleziona la famiglia.");
+  } else if (familyIds.length > 0 && !familyIds.includes(familyId)) {
+    errors.push("La famiglia selezionata non è valida.");
   }
-  if (!hasText(eventDate)) errors.push("Seleziona la data della spesa.");
+  if (!isValidIsoDate(eventDate)) {
+    errors.push("Inserisci una data spesa valida (anni 2000–2100).");
+  }
   if (amountCents == null || amountCents < 0) {
     errors.push("Inserisci un importo valido (maggiore o uguale a zero).");
   }
-  if (categoryId != null && categoryId > 0 && !allowedExpenseCategoryIds.includes(categoryId)) {
+  if (categoryId != null && categoryId > 0 && !allowedCategoryIds.includes(categoryId)) {
     errors.push("La categoria selezionata non è valida per una spesa famiglia.");
   }
 
@@ -103,4 +117,5 @@ module.exports = {
   validateFamilyExpenseForm,
   validateCategoryForm,
   validateSnapshotForm,
+  isValidIsoDate,
 };

@@ -35,6 +35,21 @@ describe("balance computations", () => {
     });
   });
 
+  it("coerces string cents like node-pg BIGINT defaults", () => {
+    const result = computeTotals(
+      [
+        { kind: "entrata", amount_cents: "50000" },
+        { kind: "uscita", amount_cents: "15000" },
+      ],
+      "17500"
+    );
+    expect(result).toEqual({
+      entrate: 50000,
+      uscite: 32500,
+      saldo: 17500,
+    });
+  });
+
   it("computes family balances", () => {
     const families = [
       { id: 1, name: "Rossi" },
@@ -47,6 +62,30 @@ describe("balance computations", () => {
     const result = computeFamilyBalances(families, expenses);
     expect(result[0].total_expense_cents).toBe(1500);
     expect(result[1].total_expense_cents).toBe(0);
+  });
+
+  it("matches family ids when pg returns string ids", () => {
+    const result = computeFamilyBalances(
+      [{ id: "1", name: "Rossi" }],
+      [{ family_id: "1", amount_cents: "2500" }]
+    );
+    expect(result[0].total_expense_cents).toBe(2500);
+  });
+
+  it("resolves snapshots when as_of_date arrives as Date", () => {
+    const resolved = resolveYearSnapshots(
+      [
+        { as_of_date: new Date("2028-01-01T00:00:00.000Z"), amount_cents: "3000" },
+        { as_of_date: new Date("2028-12-31T00:00:00.000Z"), amount_cents: "4500" },
+      ],
+      2028
+    );
+    expect(resolved).toEqual({
+      startDate: "2028-01-01",
+      endDate: "2028-12-31",
+      startCents: 3000,
+      endCents: 4500,
+    });
   });
 
   it("computes movement between snapshots", () => {

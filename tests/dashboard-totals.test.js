@@ -48,6 +48,11 @@ describe("dashboard totals", () => {
        VALUES ($1, $2, $3, $4, $5)`,
       [family.id, 17500, "2027-04-03", "Aiuto", uscitaCategory.id]
     );
+    await db.run(
+      `INSERT INTO movements (name, kind, category_id, event_date, description, amount_cents)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      ["Offerta 2028", "entrata", entrataCategory.id, "2028-05-01", "", 90000]
+    );
   });
 
   afterAll(() => {
@@ -68,12 +73,26 @@ describe("dashboard totals", () => {
       .send({ username: "consultazione", password: "consultazione123" })
       .expect(302);
 
-    const response = await agent.get("/").expect(200);
+    const response = await agent.get("/?year=2027").expect(200);
 
     expect(response.text).toContain("di cui spese famiglie");
     // Entrate 500.00; uscite 150.00 + 175.00 = 325.00; saldo 175.00
     expect(response.text).toContain("500.00 €");
     expect(response.text).toContain("325.00 €");
     expect(response.text).toContain("175.00 €");
+  });
+
+  it("scopes dashboard totals to the selected year", async () => {
+    const agent = request.agent(app);
+    await agent
+      .post("/login")
+      .type("form")
+      .send({ username: "consultazione", password: "consultazione123" })
+      .expect(302);
+
+    const response = await agent.get("/?year=2028").expect(200);
+    expect(response.text).toContain("900.00 €");
+    expect(response.text).not.toContain("500.00 €");
+    expect(response.text).not.toContain("325.00 €");
   });
 });

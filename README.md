@@ -46,19 +46,18 @@ L'app parte su `http://localhost:3000` ed esegue automaticamente migrazioni + se
 
 ## Credenziali iniziali
 
-Gli utenti vengono creati automaticamente al primo avvio:
+Gli utenti vengono creati automaticamente al primo avvio (solo se non esistono già):
 
 - Profilo modifica: `operatore` / `modifica123`
 - Profilo consultazione: `consultazione` / `consultazione123`
 
-Puoi sovrascrivere le password con variabili ambiente:
+**Produzione (`NODE_ENV=production`):** obbligatori `SESSION_SECRET`, `MODIFICA_PASSWORD` e `CONSULTAZIONE_PASSWORD` (niente default da README). Impostali **prima del primo avvio**; un cambio env successivo non aggiorna hash già seedati (`ON CONFLICT DO NOTHING`).
+
+In sviluppo puoi sovrascrivere le password con:
 
 - `MODIFICA_PASSWORD`
 - `CONSULTAZIONE_PASSWORD`
-
-Puoi anche impostare:
-
-- `SESSION_SECRET` per la sessione
+- `SESSION_SECRET`
 
 ## Test
 
