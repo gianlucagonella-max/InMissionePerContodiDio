@@ -59,7 +59,6 @@ app.get(
     const movements = await db.all(
       "SELECT id, kind, amount_cents FROM movements ORDER BY event_date DESC"
     );
-    const totals = computeTotals(movements);
     const families = await db.all("SELECT id, name FROM families ORDER BY name");
     const expenses = await db.all(
       "SELECT family_id, amount_cents FROM family_expenses"
@@ -69,6 +68,8 @@ app.get(
       (acc, row) => acc + row.total_expense_cents,
       0
     );
+    // Stessa formula del report: uscite = movimenti uscita + spese famiglie.
+    const totals = computeTotals(movements, totalFamilyExpenses);
 
     const snapshots = await db.all(
       "SELECT as_of_date, amount_cents FROM bank_snapshots ORDER BY as_of_date"
