@@ -8,7 +8,7 @@
   <form action="/famiglie/report" method="get" class="inline-export-form" id="family-report-form">
     <label>
       Famiglia
-      <select name="family_id" required onchange="this.form.submit()">
+      <select name="family_id" id="family-report-family" required>
         <% (families || []).forEach((row) => { %>
         <option value="<%= row.id %>" <%= Number(row.id) === Number(family.id) ? "selected" : "" %>><%= row.name %></option>
         <% }) %>
@@ -70,4 +70,8 @@
     </tbody>
   </table>
 </section>
+
+<%- include("partials/chart-donut", { donutChart }) %>
+<script src="/js/family-report.js"></script>
+<%- include("partials/charts-scripts") %>
 <%- include("partials/footer") %>

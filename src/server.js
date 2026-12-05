@@ -19,6 +19,11 @@ const {
   toCents,
 } = require("./services/balances");
 const {
+  buildMonthlyStackChart,
+  buildFamilyExpenseDonut,
+  aggregateFamilyExpenseTotals,
+} = require("./services/charts");
+const {
   getCategoryUsage,
   canDeleteCategory,
 } = require("./services/category-guards");
@@ -75,6 +80,29 @@ function asyncRoute(handler) {
   return (req, res, next) => {
     Promise.resolve(handler(req, res, next)).catch(next);
   };
+}
+
+async function loadYearChartData(reportYear) {
+  const { startDate, endDate } = yearDateBounds(reportYear);
+  const movements = await db.all(
+    `SELECT m.kind, m.event_date, m.amount_cents, c.name AS category_name
+     FROM movements m
+     JOIN categories c ON c.id = m.category_id
+     WHERE m.event_date >= $1 AND m.event_date <= $2`,
+    [startDate, endDate]
+  );
+  const families = await db.all("SELECT id, name FROM families ORDER BY name");
+  const familyExpenses = await db.all(
+    `SELECT fe.family_id, fe.event_date, fe.amount_cents, f.name AS family_name
+     FROM family_expenses fe
+     JOIN families f ON f.id = fe.family_id
+     WHERE fe.event_date >= $1 AND fe.event_date <= $2`,
+    [startDate, endDate]
+  );
+  const stackChart = buildMonthlyStackChart(movements, familyExpenses);
+  const familyTotals = aggregateFamilyExpenseTotals(families, familyExpenses);
+  const donutChart = buildFamilyExpenseDonut(familyTotals);
+  return { stackChart, donutChart };
 }
 
 app.get(
@@ -177,6 +205,7 @@ app.get(
       "SELECT as_of_date, amount_cents FROM bank_snapshots ORDER BY as_of_date"
     );
     const resolved = resolveYearSnapshots(snapshots, reportYear);
+    const { stackChart, donutChart } = await loadYearChartData(reportYear);
 
     return res.render("export-report", {
       title: `Report annuale ${reportYear}`,
@@ -190,11 +219,28 @@ app.get(
       snapshotEndDate: resolved.endDate,
       snapshotEnd: resolved.endCents ?? 0,
       movements,
+      stackChart,
+      donutChart,
       generatedAt: new Intl.DateTimeFormat("it-IT", {
         timeZone: "Europe/Rome",
         dateStyle: "short",
         timeStyle: "short",
       }).format(new Date()),
+    });
+  })
+);
+
+app.get(
+  "/grafici",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const reportYear = parseReportYear(req.query.year);
+    const { stackChart, donutChart } = await loadYearChartData(reportYear);
+    return res.render("charts", {
+      title: "Grafici",
+      reportYear,
+      stackChart,
+      donutChart,
     });
   })
 );
@@ -572,9 +618,11 @@ app.get(
       return res.status(404).send("Famiglia non trovata.");
     }
     const families = await db.all("SELECT id, name FROM families ORDER BY name");
+    const { donutChart } = await loadYearChartData(reportYear);
     return res.render("family-report", {
       title: `Scheda famiglia — ${data.family.name}`,
       families: families.map((row) => ({ id: Number(row.id), name: row.name })),
+      donutChart,
       ...data,
     });
   })
@@ -593,8 +641,10 @@ app.get(
     if (!data) {
       return res.status(404).send("Famiglia non trovata.");
     }
+    const { donutChart } = await loadYearChartData(reportYear);
     return res.render("family-export-report", {
       title: `Report famiglia — ${data.family.name} (${reportYear})`,
+      donutChart,
       ...data,
     });
   })

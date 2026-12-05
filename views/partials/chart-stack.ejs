@@ -1,0 +1,12 @@
+<% const stack = typeof stackChart !== 'undefined' ? stackChart : null; %>
+<section class="chart-block chart-stack-block" aria-label="Uscite mensili per categoria">
+  <h2>Uscite mensili per categoria</h2>
+  <% if (!stack || !stack.hasData) { %>
+  <p class="muted">Nessuna uscita registrata per l'anno selezionato.</p>
+  <% } else { %>
+  <script type="application/json" id="chart-stack-data"><%- JSON.stringify(stack) %></script>
+  <div class="chart-canvas-wrap chart-stack-wrap">
+    <canvas id="chart-stack-canvas" role="img" aria-label="Grafico a barre impilate delle uscite mensili per categoria"></canvas>
+  </div>
+  <% } %>
+</section>

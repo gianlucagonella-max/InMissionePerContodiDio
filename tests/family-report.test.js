@@ -112,6 +112,9 @@ describe("family report", () => {
     expect(response.text).toContain(`value="${familyId}"`);
     expect(response.text).toContain(`value="${otherFamilyId}"`);
     expect(response.text).toContain("Famiglia Verdi");
+    expect(response.text).toContain("Ripartizione spesa famiglie");
+    expect(response.text).toContain('id="chart-donut-canvas"');
+    expect(response.text).not.toContain("Uscite mensili per categoria");
   });
 
   it("switches family via selector hub and shows that family's saldo", async () => {
@@ -148,6 +151,9 @@ describe("family report", () => {
     expect(response.text).toContain("175.00 €");
     expect(response.text).toContain("Supporto mensile");
     expect(response.text).toContain("Sostegno straordinario");
+    expect(response.text).toContain("Ripartizione spesa famiglie");
+    expect(response.text).toContain('id="chart-donut-canvas"');
+    expect(response.text).not.toContain("Uscite mensili per categoria");
   });
 
   it("returns 404 for unknown family", async () => {
