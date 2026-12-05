@@ -72,6 +72,7 @@
       <tr>
         <th>Famiglia</th>
         <th>Totale spese</th>
+        <th>Scheda</th>
       </tr>
     </thead>
     <tbody>
@@ -79,11 +80,14 @@
       <tr>
         <td><%= row.name %></td>
         <td><%= formatEuro(row.total_expense_cents) %></td>
+        <td>
+          <a class="button-link" href="/famiglie/<%= row.id %>/report">Report</a>
+        </td>
       </tr>
       <% }) %>
       <% if (balances.length === 0) { %>
       <tr>
-        <td colspan="2" class="muted">Nessuna famiglia disponibile.</td>
+        <td colspan="3" class="muted">Nessuna famiglia disponibile.</td>
       </tr>
       <% } %>
     </tbody>

@@ -476,6 +476,102 @@ app.post(
   })
 );
 
+async function loadFamilyReportData(familyId, reportYear) {
+  const family = await db.get("SELECT id, name, notes FROM families WHERE id = $1", [
+    familyId,
+  ]);
+  if (!family) return null;
+
+  const { startDate, endDate } = yearDateBounds(reportYear);
+  const expenses = await db.all(
+    `SELECT fe.event_date, fe.description, fe.amount_cents, c.name AS category_name
+     FROM family_expenses fe
+     LEFT JOIN categories c ON c.id = fe.category_id
+     WHERE fe.family_id = $1 AND fe.event_date >= $2 AND fe.event_date <= $3
+     ORDER BY fe.event_date ASC, fe.id ASC`,
+    [familyId, startDate, endDate]
+  );
+  const totalExpenseCents = expenses.reduce(
+    (sum, expense) => sum + toCents(expense.amount_cents),
+    0
+  );
+
+  return {
+    family: {
+      id: Number(family.id),
+      name: family.name,
+      notes: family.notes || "",
+    },
+    reportYear,
+    expenses,
+    totalExpenseCents,
+    generatedAt: new Intl.DateTimeFormat("it-IT", {
+      timeZone: "Europe/Rome",
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(new Date()),
+  };
+}
+
+app.get(
+  "/famiglie/report",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const familyId = Number(req.query.family_id);
+    const reportYear = parseReportYear(req.query.year);
+    if (!Number.isInteger(familyId) || familyId <= 0) {
+      return res.status(400).send("Seleziona una famiglia.");
+    }
+    const family = await db.get("SELECT id FROM families WHERE id = $1", [familyId]);
+    if (!family) {
+      return res.status(404).send("Famiglia non trovata.");
+    }
+    return res.redirect(`/famiglie/${familyId}/report?year=${reportYear}`);
+  })
+);
+
+app.get(
+  "/famiglie/:id/report",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const familyId = Number(req.params.id);
+    if (!Number.isInteger(familyId) || familyId <= 0) {
+      return res.status(404).send("Famiglia non trovata.");
+    }
+    const reportYear = parseReportYear(req.query.year);
+    const data = await loadFamilyReportData(familyId, reportYear);
+    if (!data) {
+      return res.status(404).send("Famiglia non trovata.");
+    }
+    const families = await db.all("SELECT id, name FROM families ORDER BY name");
+    return res.render("family-report", {
+      title: `Scheda famiglia — ${data.family.name}`,
+      families: families.map((row) => ({ id: Number(row.id), name: row.name })),
+      ...data,
+    });
+  })
+);
+
+app.get(
+  "/famiglie/:id/report/esporta",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const familyId = Number(req.params.id);
+    if (!Number.isInteger(familyId) || familyId <= 0) {
+      return res.status(404).send("Famiglia non trovata.");
+    }
+    const reportYear = parseReportYear(req.query.year);
+    const data = await loadFamilyReportData(familyId, reportYear);
+    if (!data) {
+      return res.status(404).send("Famiglia non trovata.");
+    }
+    return res.render("family-export-report", {
+      title: `Report famiglia — ${data.family.name} (${reportYear})`,
+      ...data,
+    });
+  })
+);
+
 app.get(
   "/snapshot-banca",
   requireAuth,

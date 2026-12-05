@@ -1,0 +1,73 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Scheda famiglia</h2>
+  <p class="muted page-intro">
+    Seleziona la famiglia per vedere spese e saldo.
+    Il saldo famiglia è la somma delle sole spese registrate per quella famiglia.
+  </p>
+  <form action="/famiglie/report" method="get" class="inline-export-form" id="family-report-form">
+    <label>
+      Famiglia
+      <select name="family_id" required onchange="this.form.submit()">
+        <% (families || []).forEach((row) => { %>
+        <option value="<%= row.id %>" <%= Number(row.id) === Number(family.id) ? "selected" : "" %>><%= row.name %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label>
+      Anno
+      <input type="number" name="year" min="2000" max="2100" value="<%= reportYear %>" />
+    </label>
+    <button type="submit">Aggiorna vista</button>
+    <a
+      class="button-link"
+      href="/famiglie/<%= family.id %>/report/esporta?year=<%= reportYear %>"
+      >Esporta scheda (stampa/PDF)</a
+    >
+    <a class="button-link" href="/famiglie">Torna a Famiglie</a>
+  </form>
+</section>
+
+<section>
+  <h3>Identità famiglia</h3>
+  <p><strong>Nome:</strong> <%= family.name %></p>
+  <p><strong>Note:</strong> <%= family.notes || "—" %></p>
+  <p><strong>Anno di riferimento:</strong> <%= reportYear %></p>
+</section>
+
+<section class="cards" aria-label="Saldo famiglia">
+  <article class="card">
+    <h3>Saldo famiglia (totale spese)</h3>
+    <p><%= formatEuro(totalExpenseCents) %></p>
+  </article>
+</section>
+
+<section>
+  <h3>Elenco spese <%= reportYear %></h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Descrizione / nota</th>
+        <th>Categoria</th>
+        <th>Importo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% expenses.forEach((expense) => { %>
+      <tr>
+        <td><%= expense.event_date %></td>
+        <td><%= expense.description || "—" %></td>
+        <td><%= expense.category_name || "—" %></td>
+        <td><%= formatEuro(expense.amount_cents) %></td>
+      </tr>
+      <% }) %>
+      <% if (expenses.length === 0) { %>
+      <tr>
+        <td colspan="4" class="muted">Nessuna spesa registrata per l'anno selezionato.</td>
+      </tr>
+      <% } %>
+    </tbody>
+  </table>
+</section>
+<%- include("partials/footer") %>
