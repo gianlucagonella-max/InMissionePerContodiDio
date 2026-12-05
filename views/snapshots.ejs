@@ -16,6 +16,7 @@
   <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/snapshot-banca" method="post" class="grid-form">
+    <%- include("partials/csrf") %>
     <label
       >Data inizio
       <input

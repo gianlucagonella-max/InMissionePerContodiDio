@@ -2,6 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const request = require("supertest");
+const { loginAs } = require("./helpers/auth");
 
 const dbPath = path.join(os.tmpdir(), `sv-family-report-test-${Date.now()}.sqlite`);
 process.env.DB_CLIENT = "sqlite";
@@ -77,11 +78,7 @@ describe("family report", () => {
 
   async function loginConsultazione() {
     const agent = request.agent(app);
-    await agent
-      .post("/login")
-      .type("form")
-      .send({ username: "consultazione", password: "consultazione123" })
-      .expect(302);
+    await loginAs(agent, "consultazione", "consultazione123");
     return agent;
   }
 

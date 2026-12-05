@@ -13,6 +13,7 @@
   <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/famiglie" method="post" class="grid-form">
+    <%- include("partials/csrf") %>
     <label>Nome famiglia <input type="text" name="name" value="<%= familyFormData?.name || '' %>" required /></label>
     <label>Note <input type="text" name="notes" value="<%= familyFormData?.notes || '' %>" /></label>
     <button type="submit">Aggiungi famiglia</button>
@@ -34,6 +35,7 @@
   <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/spese-famiglie" method="post" class="grid-form">
+    <%- include("partials/csrf") %>
     <label
       >Famiglia
       <select name="family_id" required>

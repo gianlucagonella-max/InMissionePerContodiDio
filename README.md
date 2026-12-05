@@ -68,14 +68,30 @@ npm test
 I test coprono:
 - calcoli core (saldi e movimento annuo, anche multi-anno);
 - snapshot banca/cassa su anni successivi al 2027;
-- blocco permessi in scrittura per profilo `consultazione`.
-- guard su eliminazione categorie referenziate.
+- blocco permessi in scrittura per profilo `consultazione`;
+- guard su eliminazione categorie referenziate;
+- CSRF sui POST e rate limit/lockout del login.
+
+## Checklist produzione (internet / PaaS)
+
+Prima di esporre il gestionale su Internet (Railway, Render, o host simile):
+
+1. **HTTPS** terminato dall'host (certificato gestito dalla piattaforma).
+2. `NODE_ENV=production`
+3. `SESSION_SECRET` lungo e casuale (obbligatorio; l'app non parte senza).
+4. `MODIFICA_PASSWORD` e `CONSULTAZIONE_PASSWORD` forti, impostati **prima del primo avvio**.
+5. `DATABASE_URL` verso Postgres (niente SQLite in produzione multi-utente).
+6. `TRUST_PROXY=1` se l'app sta dietro reverse proxy (Railway/Render): serve per IP reali (rate limit login) e cookie `secure`.
+7. Verificare che cookie di sessione siano `HttpOnly` + `SameSite=Lax` + `Secure` (già configurati in codice in produzione).
+
+Sicurezza applicativa già inclusa: rate limit/lockout sul login, header di sicurezza (CSP base, `X-Frame-Options`, ecc.), token CSRF sui form POST, log dei login falliti senza password.
 
 ## Note hosting concorrente (multi-terminale)
 
 - Per uso contemporaneo da più terminali/operatori, usare **Postgres** tramite `DATABASE_URL`.
 - Evitare SQLite in deployment condiviso: è previsto solo come fallback locale.
 - Le migrazioni sono separate per engine (`*.postgres.sql` e `*.sqlite.sql`) e vengono applicate automaticamente all'avvio.
+- Su host PaaS con più istanze, la sessione in-memory e il rate limit login non sono condivisi: usare **una sola istanza** app finché non si introduce uno store sessione esterno.
 
 ## Note UI/UX (uso operativo)
 

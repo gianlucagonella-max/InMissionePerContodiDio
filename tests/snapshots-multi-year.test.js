@@ -2,6 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const request = require("supertest");
+const { loginAs, csrfFromPage } = require("./helpers/auth");
 
 const dbPath = path.join(os.tmpdir(), `sv-snapshots-test-${Date.now()}.sqlite`);
 process.env.DB_CLIENT = "sqlite";
@@ -30,11 +31,8 @@ describe("multi-year bank snapshots", () => {
 
   it("saves start/end snapshots for years after 2027 and shows year movement", async () => {
     const agent = request.agent(app);
-    await agent
-      .post("/login")
-      .type("form")
-      .send({ username: "operatore", password: "modifica123" })
-      .expect(302);
+    await loginAs(agent, "operatore", "modifica123");
+    const csrf = await csrfFromPage(agent, "/snapshot-banca");
 
     await agent
       .post("/snapshot-banca")
@@ -45,6 +43,7 @@ describe("multi-year bank snapshots", () => {
         end_date: "2028-12-31",
         end_amount: "1750.50",
         note: "Anno 2028",
+        _csrf: csrf,
       })
       .expect(302);
 
@@ -74,11 +73,8 @@ describe("multi-year bank snapshots", () => {
 
   it("supports custom start/end dates within a future year", async () => {
     const agent = request.agent(app);
-    await agent
-      .post("/login")
-      .type("form")
-      .send({ username: "operatore", password: "modifica123" })
-      .expect(302);
+    await loginAs(agent, "operatore", "modifica123");
+    const csrf = await csrfFromPage(agent, "/snapshot-banca");
 
     await agent
       .post("/snapshot-banca")
@@ -89,6 +85,7 @@ describe("multi-year bank snapshots", () => {
         end_date: "2030-11-15",
         end_amount: "280.00",
         note: "Periodo 2030",
+        _csrf: csrf,
       })
       .expect(302);
 

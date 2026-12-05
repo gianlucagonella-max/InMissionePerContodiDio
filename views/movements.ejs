@@ -14,6 +14,7 @@
   <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/movimenti" method="post" class="grid-form">
+    <%- include("partials/csrf") %>
     <label>Nome voce <input type="text" name="name" value="<%= formData?.name || '' %>" required /></label>
     <label
       >Entrata/Uscita
@@ -80,26 +81,5 @@
     </tbody>
   </table>
 </section>
-<script>
-  (() => {
-    const kindSelect = document.getElementById("movement-kind");
-    const categorySelect = document.getElementById("movement-category");
-    if (!kindSelect || !categorySelect) return;
-    const syncCategoryOptions = () => {
-      const activeKind = kindSelect.value;
-      let firstVisible = null;
-      [...categorySelect.options].forEach((option) => {
-        const visible = option.dataset.kind === activeKind;
-        option.hidden = !visible;
-        option.disabled = !visible;
-        if (visible && !firstVisible) firstVisible = option;
-      });
-      if (categorySelect.selectedOptions[0]?.disabled && firstVisible) {
-        categorySelect.value = firstVisible.value;
-      }
-    };
-    kindSelect.addEventListener("change", syncCategoryOptions);
-    syncCategoryOptions();
-  })();
-</script>
+<script src="/js/movements.js" defer></script>
 <%- include("partials/footer") %>
