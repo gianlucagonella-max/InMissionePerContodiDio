@@ -69,5 +69,6 @@
       <% } %>
     </tbody>
   </table>
+  <%- include("partials/pagination", { pagination: typeof balancesPagination !== "undefined" ? balancesPagination : null }) %>
 </section>
 <%- include("partials/footer") %>

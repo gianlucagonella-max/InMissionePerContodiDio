@@ -518,6 +518,36 @@ tbody tr:hover {
   color: #2f5c45;
 }
 
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 0.85rem;
+  margin-top: 0.85rem;
+}
+
+.pagination-status {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.pagination-link {
+  min-width: 7.5rem;
+  text-align: center;
+}
+
+.pagination-disabled {
+  display: inline-block;
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.95rem;
+  background: #d7e2de;
+  color: #6a7d86;
+  font-weight: 700;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 @media (max-width: 640px) {
   main {
     padding: 0.95rem;
