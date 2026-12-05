@@ -28,13 +28,14 @@
           <article class="card">
             <h3>Totale uscite</h3>
             <p><%= formatEuro(totals.uscite) %></p>
+            <p class="muted">Include movimenti in uscita e spese famiglie.</p>
           </article>
           <article class="card">
             <h3>Saldo finale</h3>
             <p><%= formatEuro(totals.saldo) %></p>
           </article>
           <article class="card">
-            <h3>Totale spese famiglie</h3>
+            <h3>di cui spese famiglie</h3>
             <p><%= formatEuro(totalFamilyExpenses) %></p>
           </article>
         </div>

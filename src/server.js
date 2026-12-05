@@ -106,7 +106,6 @@ app.get(
        ORDER BY m.event_date ASC, m.id ASC`,
       [`${yearPrefix}%`]
     );
-    const totals = computeTotals(movements);
 
     const familyExpenses = await db.all(
       `SELECT f.name AS family_name, fe.event_date, fe.description, fe.amount_cents
@@ -138,6 +137,8 @@ app.get(
       (sum, familyRow) => sum + familyRow.totalExpenseCents,
       0
     );
+    // Totale uscite = uscite movimenti + spese famiglie (vedi computeTotals).
+    const totals = computeTotals(movements, totalFamilyExpenses);
 
     const snapshots = await db.all(
       "SELECT as_of_date, amount_cents FROM bank_snapshots ORDER BY as_of_date"

@@ -1,10 +1,17 @@
-function computeTotals(movements) {
+/**
+ * Aggregate entrate/uscite/saldo from movements.
+ * Optional familyExpenseCents are treated as uscite (spese famiglie).
+ * Formula: uscite = uscite movimenti + spese famiglie; saldo = entrate - uscite.
+ */
+function computeTotals(movements, familyExpenseCents = 0) {
   let entrate = 0;
   let uscite = 0;
   for (const movement of movements) {
     if (movement.kind === "entrata") entrate += movement.amount_cents;
     if (movement.kind === "uscita") uscite += movement.amount_cents;
   }
+  const familyExpenses = Number(familyExpenseCents) || 0;
+  uscite += familyExpenses;
   return {
     entrate,
     uscite,

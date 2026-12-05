@@ -20,6 +20,21 @@ describe("balance computations", () => {
     });
   });
 
+  it("includes family expenses in uscite and saldo", () => {
+    const result = computeTotals(
+      [
+        { kind: "entrata", amount_cents: 50000 },
+        { kind: "uscita", amount_cents: 15000 },
+      ],
+      17500
+    );
+    expect(result).toEqual({
+      entrate: 50000,
+      uscite: 32500,
+      saldo: 17500,
+    });
+  });
+
   it("computes family balances", () => {
     const families = [
       { id: 1, name: "Rossi" },
