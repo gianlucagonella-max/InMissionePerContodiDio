@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %></title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="report-export-body">
+    <main class="report-export">
+      <header class="report-header">
+        <img src="/Logo-SSVP.png" alt="Logo San Vincenzo" class="report-logo" />
+        <div>
+          <h1>Scheda famiglia</h1>
+          <p class="muted">Famiglia: <strong><%= family.name %></strong></p>
+          <p class="muted">Anno di riferimento: <strong><%= reportYear %></strong></p>
+          <p class="muted">Generato il: <strong><%= generatedAt %></strong></p>
+        </div>
+      </header>
+
+      <section>
+        <h2>Identità</h2>
+        <p><strong>Nome:</strong> <%= family.name %></p>
+        <p><strong>Note:</strong> <%= family.notes || "—" %></p>
+      </section>
+
+      <section>
+        <h2>Saldo famiglia</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Totale spese (saldo)</h3>
+            <p><%= formatEuro(totalExpenseCents) %></p>
+          </article>
+        </div>
+        <p class="muted">
+          Il saldo famiglia coincide con la somma delle sole spese registrate per questa famiglia
+          nell'anno selezionato.
+        </p>
+      </section>
+
+      <section>
+        <h2>Elenco spese</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Descrizione / nota</th>
+              <th>Categoria</th>
+              <th>Importo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% expenses.forEach((expense) => { %>
+            <tr>
+              <td><%= expense.event_date %></td>
+              <td><%= expense.description || "—" %></td>
+              <td><%= expense.category_name || "—" %></td>
+              <td><%= formatEuro(expense.amount_cents) %></td>
+            </tr>
+            <% }) %>
+            <% if (expenses.length === 0) { %>
+            <tr>
+              <td colspan="4" class="muted">Nessuna spesa registrata per l'anno selezionato.</td>
+            </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,65 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Scheda famiglia</h2>
+  <p class="muted page-intro">
+    Dettaglio spese e saldo per <strong><%= family.name %></strong>.
+    Il saldo famiglia è la somma delle sole spese registrate per questa famiglia.
+  </p>
+  <form action="/famiglie/<%= family.id %>/report" method="get" class="inline-export-form">
+    <label>
+      Anno
+      <input type="number" name="year" min="2000" max="2100" value="<%= reportYear %>" />
+    </label>
+    <button type="submit">Aggiorna vista</button>
+    <a
+      class="button-link"
+      href="/famiglie/<%= family.id %>/report/esporta?year=<%= reportYear %>"
+      >Esporta scheda (stampa/PDF)</a
+    >
+    <a class="button-link" href="/famiglie">Torna a Famiglie</a>
+  </form>
+</section>
+
+<section>
+  <h3>Identità famiglia</h3>
+  <p><strong>Nome:</strong> <%= family.name %></p>
+  <p><strong>Note:</strong> <%= family.notes || "—" %></p>
+  <p><strong>Anno di riferimento:</strong> <%= reportYear %></p>
+</section>
+
+<section class="cards" aria-label="Saldo famiglia">
+  <article class="card">
+    <h3>Saldo famiglia (totale spese)</h3>
+    <p><%= formatEuro(totalExpenseCents) %></p>
+  </article>
+</section>
+
+<section>
+  <h3>Elenco spese <%= reportYear %></h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Descrizione / nota</th>
+        <th>Categoria</th>
+        <th>Importo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% expenses.forEach((expense) => { %>
+      <tr>
+        <td><%= expense.event_date %></td>
+        <td><%= expense.description || "—" %></td>
+        <td><%= expense.category_name || "—" %></td>
+        <td><%= formatEuro(expense.amount_cents) %></td>
+      </tr>
+      <% }) %>
+      <% if (expenses.length === 0) { %>
+      <tr>
+        <td colspan="4" class="muted">Nessuna spesa registrata per l'anno selezionato.</td>
+      </tr>
+      <% } %>
+    </tbody>
+  </table>
+</section>
+<%- include("partials/footer") %>
