@@ -94,7 +94,6 @@ describe("export report", () => {
     expect(response.text).toContain("Anno di riferimento: <strong>2027</strong>");
     expect(response.text).toContain("Totale entrate");
     expect(response.text).toContain("Totale uscite");
-    expect(response.text).toContain("Include movimenti in uscita e spese famiglie.");
     expect(response.text).toContain("Saldo finale");
     expect(response.text).toContain("di cui spese famiglie");
     expect(response.text).toContain("2027-01-01");

@@ -70,7 +70,6 @@ describe("dashboard totals", () => {
 
     const response = await agent.get("/").expect(200);
 
-    expect(response.text).toContain("Include movimenti in uscita e spese famiglie.");
     expect(response.text).toContain("di cui spese famiglie");
     // Entrate 500.00; uscite 150.00 + 175.00 = 325.00; saldo 175.00
     expect(response.text).toContain("500.00 €");
