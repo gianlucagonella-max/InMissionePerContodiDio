@@ -5,6 +5,9 @@ const bcrypt = require("bcryptjs");
 const { db } = require("./db");
 const { runMigrations, seedDefaults } = require("./migrations");
 const { requireAuth, requireWriteRole } = require("./middleware/auth");
+const { securityHeaders } = require("./middleware/security-headers");
+const { ensureCsrfToken, verifyCsrf } = require("./middleware/csrf");
+const { createLoginRateLimiter } = require("./middleware/login-rate-limit");
 const { eurosToCents, centsToEuros } = require("./services/money");
 const {
   computeTotals,
@@ -35,6 +38,13 @@ if (isProduction && !process.env.SESSION_SECRET) {
 const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "..", "views"));
+
+const trustProxy = String(process.env.TRUST_PROXY || "").toLowerCase();
+if (trustProxy === "1" || trustProxy === "true") {
+  app.set("trust proxy", 1);
+}
+
+app.use(securityHeaders({ isProduction }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "..", "public")));
 app.use(
@@ -50,12 +60,16 @@ app.use(
   })
 );
 
+const loginRateLimit = createLoginRateLimiter();
+
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
   res.locals.formatEuro = (cents) => `${centsToEuros(cents)} €`;
   res.locals.currentPath = req.path;
   next();
 });
+app.use(ensureCsrfToken);
+app.use(verifyCsrf);
 
 function asyncRoute(handler) {
   return (req, res, next) => {
@@ -192,6 +206,7 @@ app.get("/login", (req, res) => {
 
 app.post(
   "/login",
+  loginRateLimit.check,
   asyncRoute(async (req, res) => {
     const { username, password } = req.body;
     const user = await db.get(
@@ -199,11 +214,24 @@ app.post(
       [username]
     );
     if (!user || !bcrypt.compareSync(password || "", user.password_hash)) {
+      loginRateLimit.recordFailure(req, username);
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[auth] login fallito username=${String(username || "").trim() || "(vuoto)"} ip=${loginRateLimit.clientIp(req)}`
+      );
+      const locked = loginRateLimit.getState(req, username);
+      if (locked?.lockedUntil && locked.lockedUntil > Date.now()) {
+        return res.status(429).render("login", {
+          title: "Login",
+          error: loginRateLimit.LOCKOUT_MESSAGE,
+        });
+      }
       return res.status(401).render("login", {
         title: "Login",
         error: "Credenziali non valide",
       });
     }
+    loginRateLimit.clear(req, username);
     const sessionUser = {
       id: Number(user.id),
       username: user.username,
@@ -686,4 +714,5 @@ if (require.main === module) {
 module.exports = {
   app,
   ensureBootstrapped,
+  loginRateLimit,
 };

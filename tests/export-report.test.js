@@ -2,6 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const request = require("supertest");
+const { loginAs } = require("./helpers/auth");
 
 const dbPath = path.join(os.tmpdir(), `sv-export-test-${Date.now()}.sqlite`);
 process.env.DB_CLIENT = "sqlite";
@@ -82,11 +83,7 @@ describe("export report", () => {
 
   it("renders printable report with logo and key sections", async () => {
     const agent = request.agent(app);
-    await agent
-      .post("/login")
-      .type("form")
-      .send({ username: "consultazione", password: "consultazione123" })
-      .expect(302);
+    await loginAs(agent, "consultazione", "consultazione123");
 
     const response = await agent.get("/report/esporta?year=2027").expect(200);
 

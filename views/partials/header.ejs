@@ -18,6 +18,7 @@
       </div>
       <% if (user) { %>
       <form action="/logout" method="post" class="logout-form">
+        <%- include("csrf") %>
         <button type="submit">Esci</button>
       </form>
       <p class="user-badge">

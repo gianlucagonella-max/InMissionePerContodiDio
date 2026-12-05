@@ -16,6 +16,7 @@
   <% } %>
   <% if (user.role === "modifica") { %>
   <form action="/categorie" method="post" class="grid-form">
+    <%- include("partials/csrf") %>
     <label>Nome voce <input type="text" name="name" value="<%= formData?.name || '' %>" required /></label>
     <label
       >Tipo
@@ -46,6 +47,7 @@
         <td>
           <% if (user.role === "modifica") { %>
           <form action="/categorie/<%= category.id %>/delete" method="post">
+            <%- include("partials/csrf") %>
             <button type="submit" class="danger">Elimina</button>
           </form>
           <% } else { %>
