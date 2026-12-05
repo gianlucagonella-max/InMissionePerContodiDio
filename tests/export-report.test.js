@@ -106,5 +106,8 @@ describe("export report", () => {
     expect(response.text).toContain("Tabella movimenti");
     expect(response.text).toContain("Offerta domenicale");
     expect(response.text).toContain("Spesa alimenti");
+    expect(response.text).toContain("Uscite mensili per categoria");
+    expect(response.text).toContain("Ripartizione spesa famiglie");
+    expect(response.text).toContain("/vendor/chart.umd.js");
   });
 });

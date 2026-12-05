@@ -547,6 +547,43 @@ tbody tr:hover {
   }
 }
 
+.chart-block {
+  margin-top: 0.35rem;
+}
+
+.chart-block h2 {
+  margin-bottom: 0.65rem;
+}
+
+.chart-canvas-wrap {
+  position: relative;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+}
+
+.chart-stack-wrap {
+  height: 320px;
+}
+
+.chart-donut-layout {
+  display: flex;
+  justify-content: center;
+}
+
+.chart-donut-wrap {
+  height: 280px;
+  max-width: 640px;
+  width: 100%;
+}
+
+.report-export .chart-canvas-wrap {
+  background: #fff;
+  box-shadow: none;
+}
+
 .report-export-body {
   background: #fff;
 }
@@ -613,6 +650,21 @@ tbody tr:hover {
     page-break-inside: avoid;
     box-shadow: none;
     backdrop-filter: none;
+  }
+
+  .chart-canvas-wrap {
+    border: 1px solid #dce3ea;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .chart-stack-wrap {
+    height: 260px;
+  }
+
+  .chart-donut-wrap {
+    height: 240px;
   }
 }
 

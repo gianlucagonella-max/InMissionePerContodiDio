@@ -103,6 +103,9 @@
         </table>
       </section>
 
+      <%- include("partials/chart-stack", { stackChart }) %>
+      <%- include("partials/chart-donut", { donutChart }) %>
+
       <section>
         <h2>Tabella movimenti</h2>
         <table>
@@ -136,5 +139,6 @@
         </table>
       </section>
     </main>
+    <%- include("partials/charts-scripts") %>
   </body>
 </html>

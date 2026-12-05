@@ -1,0 +1,14 @@
+<% const donut = typeof donutChart !== 'undefined' ? donutChart : null; %>
+<section class="chart-block chart-donut-block" aria-label="Ripartizione spesa famiglie">
+  <h2>Ripartizione spesa famiglie</h2>
+  <% if (!donut || !donut.hasData) { %>
+  <p class="muted">Nessuna spesa famiglia registrata per l'anno selezionato.</p>
+  <% } else { %>
+  <script type="application/json" id="chart-donut-data"><%- JSON.stringify(donut) %></script>
+  <div class="chart-donut-layout">
+    <div class="chart-canvas-wrap chart-donut-wrap">
+      <canvas id="chart-donut-canvas" role="img" aria-label="Grafico a ciambella della ripartizione spese per famiglia"></canvas>
+    </div>
+  </div>
+  <% } %>
+</section>

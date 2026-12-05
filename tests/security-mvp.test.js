@@ -76,6 +76,7 @@ describe("security MVP", () => {
     await agent.get("/").expect(200);
     await agent.get("/movimenti").expect(200);
     await agent.get("/famiglie").expect(200);
+    await agent.get("/grafici?year=2027").expect(200);
     await agent.get("/report/esporta?year=2027").expect(200);
   });
 

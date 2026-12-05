@@ -1,0 +1,21 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Grafici</h2>
+  <p class="muted page-intro">
+    Uscite mensili per categoria e ripartizione delle spese famiglie per l'anno selezionato.
+  </p>
+  <form action="/grafici" method="get" class="inline-export-form">
+    <label>
+      Anno
+      <input type="number" name="year" min="2000" max="2100" value="<%= reportYear %>" />
+    </label>
+    <button type="submit">Aggiorna vista</button>
+    <a class="button-link" href="/report/esporta?year=<%= reportYear %>">Apri report annuale</a>
+  </form>
+</section>
+
+<%- include("partials/chart-stack", { stackChart }) %>
+<%- include("partials/chart-donut", { donutChart }) %>
+
+<%- include("partials/charts-scripts") %>
+<%- include("partials/footer") %>
