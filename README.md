@@ -46,19 +46,18 @@ L'app parte su `http://localhost:3000` ed esegue automaticamente migrazioni + se
 
 ## Credenziali iniziali
 
-Gli utenti vengono creati automaticamente al primo avvio:
+Gli utenti vengono creati automaticamente al primo avvio (solo se non esistono già):
 
 - Profilo modifica: `operatore` / `modifica123`
 - Profilo consultazione: `consultazione` / `consultazione123`
 
-Puoi sovrascrivere le password con variabili ambiente:
+**Produzione (`NODE_ENV=production`):** obbligatori `SESSION_SECRET`, `MODIFICA_PASSWORD` e `CONSULTAZIONE_PASSWORD` (niente default da README). Impostali **prima del primo avvio**; un cambio env successivo non aggiorna hash già seedati (`ON CONFLICT DO NOTHING`).
+
+In sviluppo puoi sovrascrivere le password con:
 
 - `MODIFICA_PASSWORD`
 - `CONSULTAZIONE_PASSWORD`
-
-Puoi anche impostare:
-
-- `SESSION_SECRET` per la sessione
+- `SESSION_SECRET`
 
 ## Test
 
@@ -101,8 +100,8 @@ Nella pagina **Snapshot banca/cassa** inserisci **data inizio**, **importo inizi
 
 Il report include:
 - periodo/anno;
-- totale entrate, totale uscite, saldo finale;
-- totale spese famiglie;
+- totale entrate, totale uscite (uscite movimenti + spese famiglie), saldo finale;
+- dettaglio spese famiglie (quota inclusa nel totale uscite);
 - sezione **Spese per famiglie** con totale per ogni famiglia e dettaglio voci (data/descrizione/importo);
 - snapshot banca/cassa dell'anno selezionato (preferenza `01/01` e `31/12`, altrimenti prima/ultima data disponibile nell'anno);
 - tabella movimenti dell'anno.

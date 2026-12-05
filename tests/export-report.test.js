@@ -95,13 +95,16 @@ describe("export report", () => {
     expect(response.text).toContain("Totale entrate");
     expect(response.text).toContain("Totale uscite");
     expect(response.text).toContain("Saldo finale");
-    expect(response.text).toContain("Totale spese famiglie");
+    expect(response.text).toContain("di cui spese famiglie");
     expect(response.text).toContain("2027-01-01");
     expect(response.text).toContain("2027-12-31");
     expect(response.text).toContain("Spese per famiglie");
     expect(response.text).toContain("Famiglia Test Export");
     expect(response.text).toContain("Supporto mensile");
     expect(response.text).toContain("Sostegno straordinario");
+    // Entrate 500.00; uscite movimenti 150.00 + spese famiglie 175.00 = 325.00; saldo 175.00
+    expect(response.text).toContain("500.00 €");
+    expect(response.text).toContain("325.00 €");
     expect(response.text).toContain("175.00 €");
     expect(response.text).toContain("Tabella movimenti");
     expect(response.text).toContain("Offerta domenicale");

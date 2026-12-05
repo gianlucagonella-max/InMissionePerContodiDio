@@ -1,9 +1,14 @@
 const path = require("path");
 const Database = require("better-sqlite3");
-const { Pool } = require("pg");
+const { Pool, types } = require("pg");
 
 const isPostgres =
   process.env.DB_CLIENT === "postgres" || Boolean(process.env.DATABASE_URL);
+
+// Production Postgres: BIGINT arrives as string and DATE as Date by default.
+// Normalize so money math and year filters match SQLite behavior.
+types.setTypeParser(types.builtins.INT8, (value) => Number(value));
+types.setTypeParser(types.builtins.DATE, (value) => value);
 
 function convertPgPlaceholdersToSqlite(sql) {
   return sql.replace(/\$\d+/g, "?");
@@ -13,6 +18,7 @@ function createSqliteAdapter() {
   const dbPath = process.env.DB_PATH || path.join(process.cwd(), "data.sqlite");
   const sqlite = new Database(dbPath);
   sqlite.pragma("journal_mode = WAL");
+  sqlite.pragma("foreign_keys = ON");
   return {
     client: "sqlite",
     async query(text, params = []) {

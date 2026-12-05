@@ -2,7 +2,7 @@
 <section>
   <h2>Situazione generale</h2>
   <p class="muted page-intro">
-    Questa pagina aiuta a leggere i saldi in modo immediato: entrate, uscite, saldo complessivo e totale spese famiglie.
+    Entrate, uscite (movimenti in uscita + spese famiglie) e saldo complessivo. Le spese famiglie sono anche mostrate come dettaglio.
   </p>
   <form action="/" method="get" class="inline-export-form">
     <label>
@@ -28,7 +28,7 @@
     <p><%= formatEuro(totals.saldo) %></p>
   </article>
   <article class="card">
-    <h3>Totale spese famiglie</h3>
+    <h3>di cui spese famiglie</h3>
     <p><%= formatEuro(totalFamilyExpenses) %></p>
   </article>
 </section>
@@ -46,7 +46,7 @@
   <h2>Saldo famiglie</h2>
   <p class="muted">
     Il saldo famiglia rappresenta solo la somma delle spese registrate per ogni
-    famiglia.
+    famiglia nell'anno selezionato.
   </p>
   <table>
     <thead>
