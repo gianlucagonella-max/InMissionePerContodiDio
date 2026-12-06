@@ -160,6 +160,7 @@
         <th>Categoria</th>
         <th>Importo</th>
         <th>Data inserimento</th>
+        <% if (user.role === "modifica") { %><th>Azioni</th><% } %>
       </tr>
       <tr class="filter-row">
         <th>
@@ -220,6 +221,7 @@
             </div>
           </div>
         </th>
+        <% if (user.role === "modifica") { %><th></th><% } %>
       </tr>
     </thead>
     <tbody>
@@ -231,11 +233,17 @@
         <td><%= expense.category_name || "-" %></td>
         <td><%= formatEuro(expense.amount_cents) %></td>
         <td><%= expense.inserted_at %></td>
+        <% if (user.role === "modifica") { %>
+        <td class="row-actions">
+          <a class="row-action" href="/spese-famiglie/<%= expense.id %>/modifica">Modifica</a>
+          <a class="row-action row-action-danger" href="/spese-famiglie/<%= expense.id %>/elimina">Elimina</a>
+        </td>
+        <% } %>
       </tr>
       <% }) %>
       <% if (expenses.length === 0) { %>
       <tr>
-        <td colspan="6" class="muted"><%= expenseFiltersActive ? "Nessuna spesa corrisponde ai filtri." : "Nessuna spesa famiglia registrata." %></td>
+        <td colspan="<%= user.role === 'modifica' ? 7 : 6 %>" class="muted"><%= expenseFiltersActive ? "Nessuna spesa corrisponde ai filtri." : "Nessuna spesa famiglia registrata." %></td>
       </tr>
       <% } %>
     </tbody>

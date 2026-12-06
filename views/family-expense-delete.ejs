@@ -1,0 +1,33 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Elimina spesa famiglia</h2>
+  <p class="muted page-intro">Conferma l'eliminazione. L'operazione non è reversibile.</p>
+  <% if (formErrors && formErrors.length > 0) { %>
+  <div class="error-box" role="alert" tabindex="-1">
+    <ul>
+      <% formErrors.forEach((error) => { %>
+      <li><%= error %></li>
+      <% }) %>
+    </ul>
+  </div>
+  <% } %>
+  <dl class="confirm-summary">
+    <div><dt>Famiglia</dt><dd><%= expense.family_name %></dd></div>
+    <div><dt>Data</dt><dd><%= expense.event_date %></dd></div>
+    <div><dt>Descrizione</dt><dd><%= expense.description || "—" %></dd></div>
+    <div><dt>Categoria</dt><dd><%= expense.category_name || "—" %></dd></div>
+    <div><dt>Importo</dt><dd><%= formatEuro(expense.amount_cents) %></dd></div>
+  </dl>
+  <form action="/spese-famiglie/<%= expense.id %>/elimina" method="post" class="grid-form">
+    <%- include("partials/csrf") %>
+    <% if (returnTo) { %>
+    <input type="hidden" name="return_to" value="<%= returnTo %>" />
+    <% } %>
+    <%- include("partials/password-confirm") %>
+    <div class="form-actions">
+      <button type="submit" class="danger">Conferma eliminazione</button>
+      <a class="button-link button-secondary" href="<%= returnTo || '/famiglie' %>">Annulla</a>
+    </div>
+  </form>
+</section>
+<%- include("partials/footer") %>

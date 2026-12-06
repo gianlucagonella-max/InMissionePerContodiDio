@@ -62,6 +62,11 @@ const {
   familyReportFiltersQuery,
   amountFilterDisplay,
 } = require("./services/filters");
+const {
+  verifySessionPassword,
+  passwordGateError,
+  safeReturnTo,
+} = require("./services/password-reauth");
 
 const isProduction = process.env.NODE_ENV === "production";
 if (isProduction && !process.env.SESSION_SECRET) {
@@ -543,6 +548,161 @@ app.post(
   })
 );
 
+async function loadMovementById(id) {
+  return db.get(
+    `SELECT m.*, c.name AS category_name
+     FROM movements m
+     JOIN categories c ON c.id = m.category_id
+     WHERE m.id = $1`,
+    [id]
+  );
+}
+
+function movementFormDataFromRow(row) {
+  return {
+    name: row.name,
+    kind: row.kind,
+    event_date: row.event_date,
+    description: row.description || "",
+    amount: centsToEuros(toCents(row.amount_cents)),
+    category_id: String(row.category_id),
+  };
+}
+
+app.get(
+  "/movimenti/:id/modifica",
+  requireWriteRole,
+  asyncRoute(async (req, res) => {
+    const movementId = Number(req.params.id);
+    const movement = await loadMovementById(movementId);
+    if (!movement) {
+      return res.status(404).send("Movimento non trovato.");
+    }
+    const categories = await db.all(
+      "SELECT id, name, kind FROM categories ORDER BY kind, name"
+    );
+    const returnTo = safeReturnTo(req.query.return_to, "/movimenti");
+    return res.render("movement-edit", {
+      title: "Modifica movimento",
+      movement,
+      categories,
+      formErrors: [],
+      formData: movementFormDataFromRow(movement),
+      returnTo,
+    });
+  })
+);
+
+app.post(
+  "/movimenti/:id/modifica",
+  requireWriteRole,
+  asyncRoute(async (req, res) => {
+    const movementId = Number(req.params.id);
+    const movement = await loadMovementById(movementId);
+    if (!movement) {
+      return res.status(404).send("Movimento non trovato.");
+    }
+    const returnTo = safeReturnTo(req.body.return_to, "/movimenti");
+    const { name, kind, event_date, description, amount, category_id, confirm_password } =
+      req.body;
+    const amountCents = eurosToCents(amount);
+    const numericCategoryId = Number(category_id);
+    const categories = await db.all(
+      "SELECT id, name, kind FROM categories ORDER BY kind, name"
+    );
+    const allowedCategoryIds = categories
+      .filter((category) => category.kind === kind)
+      .map((category) => Number(category.id));
+    const formErrors = validateMovementForm({
+      name,
+      kind,
+      eventDate: event_date,
+      amountCents,
+      categoryId: numericCategoryId,
+      allowedCategoryIds,
+    });
+    const passwordOk = await verifySessionPassword(
+      req.session.user.id,
+      confirm_password
+    );
+    if (!passwordOk) {
+      formErrors.push(passwordGateError(confirm_password));
+    }
+    if (formErrors.length > 0) {
+      return res.status(400).render("movement-edit", {
+        title: "Modifica movimento",
+        movement,
+        categories,
+        formErrors,
+        formData: { name, kind, event_date, description, amount, category_id },
+        returnTo,
+      });
+    }
+    await db.run(
+      `UPDATE movements
+       SET name = $1, kind = $2, category_id = $3, event_date = $4,
+           description = $5, amount_cents = $6
+       WHERE id = $7`,
+      [
+        name.trim(),
+        kind,
+        numericCategoryId,
+        event_date,
+        description || "",
+        amountCents,
+        movementId,
+      ]
+    );
+    return res.redirect(returnTo);
+  })
+);
+
+app.get(
+  "/movimenti/:id/elimina",
+  requireWriteRole,
+  asyncRoute(async (req, res) => {
+    const movementId = Number(req.params.id);
+    const movement = await loadMovementById(movementId);
+    if (!movement) {
+      return res.status(404).send("Movimento non trovato.");
+    }
+    const returnTo = safeReturnTo(req.query.return_to, "/movimenti");
+    return res.render("movement-delete", {
+      title: "Elimina movimento",
+      movement,
+      formErrors: [],
+      returnTo,
+    });
+  })
+);
+
+app.post(
+  "/movimenti/:id/elimina",
+  requireWriteRole,
+  asyncRoute(async (req, res) => {
+    const movementId = Number(req.params.id);
+    const movement = await loadMovementById(movementId);
+    if (!movement) {
+      return res.status(404).send("Movimento non trovato.");
+    }
+    const returnTo = safeReturnTo(req.body.return_to, "/movimenti");
+    const passwordOk = await verifySessionPassword(
+      req.session.user.id,
+      req.body.confirm_password
+    );
+    if (!passwordOk) {
+      return res.status(400).render("movement-delete", {
+        title: "Elimina movimento",
+        movement,
+        formErrors: [passwordGateError(req.body.confirm_password)],
+        returnTo,
+      });
+    }
+    await db.run("DELETE FROM movements WHERE id = $1", [movementId]);
+    return res.redirect(returnTo);
+  })
+);
+
 async function loadFamiliesPage(req) {
   const families = await db.all("SELECT * FROM families ORDER BY name");
   const expenseTotals = await db.all(
@@ -729,6 +889,166 @@ app.post(
   })
 );
 
+async function loadFamilyExpenseById(id) {
+  return db.get(
+    `SELECT fe.*, f.name AS family_name, c.name AS category_name
+     FROM family_expenses fe
+     JOIN families f ON f.id = fe.family_id
+     LEFT JOIN categories c ON c.id = fe.category_id
+     WHERE fe.id = $1`,
+    [id]
+  );
+}
+
+function familyExpenseFormDataFromRow(row) {
+  return {
+    family_id: String(row.family_id),
+    event_date: row.event_date,
+    description: row.description || "",
+    amount: centsToEuros(toCents(row.amount_cents)),
+    category_id: row.category_id == null ? "" : String(row.category_id),
+  };
+}
+
+async function loadFamilyExpenseEditContext() {
+  const families = await db.all("SELECT id, name FROM families ORDER BY name");
+  const categories = await db.all(
+    "SELECT id, name FROM categories WHERE kind = 'uscita' ORDER BY name"
+  );
+  return { families, categories };
+}
+
+app.get(
+  "/spese-famiglie/:id/modifica",
+  requireWriteRole,
+  asyncRoute(async (req, res) => {
+    const expenseId = Number(req.params.id);
+    const expense = await loadFamilyExpenseById(expenseId);
+    if (!expense) {
+      return res.status(404).send("Spesa famiglia non trovata.");
+    }
+    const { families, categories } = await loadFamilyExpenseEditContext();
+    const returnTo = safeReturnTo(req.query.return_to, "/famiglie");
+    return res.render("family-expense-edit", {
+      title: "Modifica spesa famiglia",
+      expense,
+      families,
+      categories,
+      formErrors: [],
+      formData: familyExpenseFormDataFromRow(expense),
+      returnTo,
+    });
+  })
+);
+
+app.post(
+  "/spese-famiglie/:id/modifica",
+  requireWriteRole,
+  asyncRoute(async (req, res) => {
+    const expenseId = Number(req.params.id);
+    const expense = await loadFamilyExpenseById(expenseId);
+    if (!expense) {
+      return res.status(404).send("Spesa famiglia non trovata.");
+    }
+    const returnTo = safeReturnTo(req.body.return_to, "/famiglie");
+    const { family_id, amount, event_date, description, category_id, confirm_password } =
+      req.body;
+    const amountCents = eurosToCents(amount);
+    const numericFamilyId = Number(family_id);
+    const numericCategoryId = category_id ? Number(category_id) : null;
+    const { families, categories } = await loadFamilyExpenseEditContext();
+    const allowedExpenseCategoryIds = categories.map((category) => Number(category.id));
+    const allowedFamilyIds = families.map((family) => Number(family.id));
+    const formErrors = validateFamilyExpenseForm({
+      familyId: numericFamilyId,
+      eventDate: event_date,
+      amountCents,
+      categoryId: numericCategoryId,
+      allowedExpenseCategoryIds,
+      allowedFamilyIds,
+    });
+    const passwordOk = await verifySessionPassword(
+      req.session.user.id,
+      confirm_password
+    );
+    if (!passwordOk) {
+      formErrors.push(passwordGateError(confirm_password));
+    }
+    if (formErrors.length > 0) {
+      return res.status(400).render("family-expense-edit", {
+        title: "Modifica spesa famiglia",
+        expense,
+        families,
+        categories,
+        formErrors,
+        formData: { family_id, amount, event_date, description, category_id },
+        returnTo,
+      });
+    }
+    await db.run(
+      `UPDATE family_expenses
+       SET family_id = $1, amount_cents = $2, event_date = $3,
+           description = $4, category_id = $5
+       WHERE id = $6`,
+      [
+        numericFamilyId,
+        amountCents,
+        event_date,
+        String(description || ""),
+        numericCategoryId,
+        expenseId,
+      ]
+    );
+    return res.redirect(returnTo);
+  })
+);
+
+app.get(
+  "/spese-famiglie/:id/elimina",
+  requireWriteRole,
+  asyncRoute(async (req, res) => {
+    const expenseId = Number(req.params.id);
+    const expense = await loadFamilyExpenseById(expenseId);
+    if (!expense) {
+      return res.status(404).send("Spesa famiglia non trovata.");
+    }
+    const returnTo = safeReturnTo(req.query.return_to, "/famiglie");
+    return res.render("family-expense-delete", {
+      title: "Elimina spesa famiglia",
+      expense,
+      formErrors: [],
+      returnTo,
+    });
+  })
+);
+
+app.post(
+  "/spese-famiglie/:id/elimina",
+  requireWriteRole,
+  asyncRoute(async (req, res) => {
+    const expenseId = Number(req.params.id);
+    const expense = await loadFamilyExpenseById(expenseId);
+    if (!expense) {
+      return res.status(404).send("Spesa famiglia non trovata.");
+    }
+    const returnTo = safeReturnTo(req.body.return_to, "/famiglie");
+    const passwordOk = await verifySessionPassword(
+      req.session.user.id,
+      req.body.confirm_password
+    );
+    if (!passwordOk) {
+      return res.status(400).render("family-expense-delete", {
+        title: "Elimina spesa famiglia",
+        expense,
+        formErrors: [passwordGateError(req.body.confirm_password)],
+        returnTo,
+      });
+    }
+    await db.run("DELETE FROM family_expenses WHERE id = $1", [expenseId]);
+    return res.redirect(returnTo);
+  })
+);
+
 async function loadFamilyReportData(familyId, reportYear, options = {}) {
   const { paginationReq = null, filterQuery = null } = options;
   const family = await db.get("SELECT id, name, notes FROM families WHERE id = $1", [
@@ -778,7 +1098,7 @@ async function loadFamilyReportData(familyId, reportYear, options = {}) {
     const limitPh = `$${4 + filterSql.params.length}`;
     const offsetPh = `$${5 + filterSql.params.length}`;
     expenses = await db.all(
-      `SELECT fe.event_date, fe.description, fe.amount_cents, c.name AS category_name
+      `SELECT fe.id, fe.event_date, fe.description, fe.amount_cents, c.name AS category_name
        FROM family_expenses fe
        LEFT JOIN categories c ON c.id = fe.category_id
        WHERE fe.family_id = $1 AND fe.event_date >= $2 AND fe.event_date <= $3
@@ -796,7 +1116,7 @@ async function loadFamilyReportData(familyId, reportYear, options = {}) {
     );
   } else {
     expenses = await db.all(
-      `SELECT fe.event_date, fe.description, fe.amount_cents, c.name AS category_name
+      `SELECT fe.id, fe.event_date, fe.description, fe.amount_cents, c.name AS category_name
        FROM family_expenses fe
        LEFT JOIN categories c ON c.id = fe.category_id
        WHERE fe.family_id = $1 AND fe.event_date >= $2 AND fe.event_date <= $3

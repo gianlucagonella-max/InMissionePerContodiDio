@@ -1,0 +1,47 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Modifica spesa famiglia</h2>
+  <p class="muted page-intro">Aggiorna i campi e conferma con la password di accesso.</p>
+  <% if (formErrors && formErrors.length > 0) { %>
+  <div class="error-box" role="alert" tabindex="-1">
+    <strong>Controlla i dati della spesa:</strong>
+    <ul>
+      <% formErrors.forEach((error) => { %>
+      <li><%= error %></li>
+      <% }) %>
+    </ul>
+  </div>
+  <% } %>
+  <form action="/spese-famiglie/<%= expense.id %>/modifica" method="post" class="grid-form">
+    <%- include("partials/csrf") %>
+    <% if (returnTo) { %>
+    <input type="hidden" name="return_to" value="<%= returnTo %>" />
+    <% } %>
+    <label
+      >Famiglia
+      <select name="family_id" required>
+        <% families.forEach((family) => { %>
+        <option value="<%= family.id %>" <%= String(formData?.family_id || '') === String(family.id) ? 'selected' : '' %>><%= family.name %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label>Data evento <input type="date" name="event_date" value="<%= formData?.event_date || '' %>" required /></label>
+    <label>Importo (€) <input type="number" name="amount" step="0.01" min="0" value="<%= formData?.amount || '' %>" required /></label>
+    <label>Descrizione <input type="text" name="description" value="<%= formData?.description || '' %>" /></label>
+    <label
+      >Categoria
+      <select name="category_id">
+        <option value="">Nessuna</option>
+        <% categories.forEach((category) => { %>
+        <option value="<%= category.id %>" <%= String(formData?.category_id || '') === String(category.id) ? 'selected' : '' %>><%= category.name %></option>
+        <% }) %>
+      </select>
+    </label>
+    <%- include("partials/password-confirm") %>
+    <div class="form-actions">
+      <button type="submit">Salva modifiche</button>
+      <a class="button-link button-secondary" href="<%= returnTo || '/famiglie' %>">Annulla</a>
+    </div>
+  </form>
+</section>
+<%- include("partials/footer") %>
