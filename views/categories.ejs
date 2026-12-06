@@ -31,12 +31,40 @@
 </section>
 
 <section>
+  <% if (filtersActive) { %>
+  <p class="filter-status muted">Filtri attivi sull'elenco.</p>
+  <% } %>
+  <form id="category-filters" method="get" action="/categorie" class="table-filter-form"></form>
   <table>
     <thead>
       <tr>
         <th>Nome</th>
         <th>Tipo</th>
         <th>Azioni</th>
+      </tr>
+      <tr class="filter-row">
+        <th>
+          <label class="filter-label">
+            <span class="visually-hidden">Filtra nome</span>
+            <input form="category-filters" type="text" name="q_name" value="<%= filters?.name || '' %>" placeholder="Contiene…" />
+          </label>
+        </th>
+        <th>
+          <label class="filter-label">
+            <span class="visually-hidden">Filtra tipo</span>
+            <select form="category-filters" name="q_kind">
+              <option value="">Tutti</option>
+              <option value="entrata" <%= filters?.kind === 'entrata' ? 'selected' : '' %>>Entrata</option>
+              <option value="uscita" <%= filters?.kind === 'uscita' ? 'selected' : '' %>>Uscita</option>
+            </select>
+          </label>
+        </th>
+        <th class="filter-actions">
+          <div class="filter-actions-inner">
+            <button form="category-filters" type="submit" class="filter-apply">Filtra</button>
+            <a class="filter-clear" href="<%= clearUrl %>">Azzera</a>
+          </div>
+        </th>
       </tr>
     </thead>
     <tbody>
@@ -58,7 +86,7 @@
       <% }) %>
       <% if (categories.length === 0) { %>
       <tr>
-        <td colspan="3" class="muted">Nessuna categoria presente.</td>
+        <td colspan="3" class="muted"><%= filtersActive ? "Nessuna categoria corrisponde ai filtri." : "Nessuna categoria presente." %></td>
       </tr>
       <% } %>
     </tbody>

@@ -67,31 +67,87 @@
   <% } %>
 </section>
 <section>
-  <table>
-    <thead>
-      <tr>
-        <th>Data</th>
-        <th>Importo</th>
-        <th>Nota</th>
-        <th>Inserito il</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% snapshots.forEach((snapshot) => { %>
-      <tr>
-        <td><%= snapshot.as_of_date %></td>
-        <td><%= formatEuro(snapshot.amount_cents) %></td>
-        <td><%= snapshot.note || "-" %></td>
-        <td><%= snapshot.inserted_at %></td>
-      </tr>
-      <% }) %>
-      <% if (snapshots.length === 0) { %>
-      <tr>
-        <td colspan="4" class="muted">Nessuno snapshot salvato.</td>
-      </tr>
-      <% } %>
-    </tbody>
-  </table>
+  <% if (filtersActive) { %>
+  <p class="filter-status muted">Filtri attivi sull'elenco.</p>
+  <% } %>
+  <form method="get" action="/snapshot-banca" class="table-filter-form">
+    <% if (typeof reportYear !== "undefined" && reportYear) { %>
+    <input type="hidden" name="year" value="<%= reportYear %>" />
+    <% } %>
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Importo</th>
+          <th>Nota</th>
+          <th>Inserito il</th>
+        </tr>
+        <tr class="filter-row">
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Data da</span>
+                <input type="date" name="q_date_from" value="<%= filters?.dateFrom || '' %>" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Data a</span>
+                <input type="date" name="q_date_to" value="<%= filters?.dateTo || '' %>" />
+              </label>
+            </div>
+          </th>
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Importo minimo</span>
+                <input type="number" name="q_amount_min" step="0.01" min="0" value="<%= amountFilterDisplay(filters?.amountMin) %>" placeholder="Min €" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Importo massimo</span>
+                <input type="number" name="q_amount_max" step="0.01" min="0" value="<%= amountFilterDisplay(filters?.amountMax) %>" placeholder="Max €" />
+              </label>
+            </div>
+          </th>
+          <th>
+            <label class="filter-label">
+              <span class="visually-hidden">Filtra nota</span>
+              <input type="text" name="q_note" value="<%= filters?.note || '' %>" placeholder="Contiene…" />
+            </label>
+          </th>
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Inserito da</span>
+                <input type="date" name="q_inserted_from" value="<%= filters?.insertedFrom || '' %>" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Inserito a</span>
+                <input type="date" name="q_inserted_to" value="<%= filters?.insertedTo || '' %>" />
+              </label>
+              <div class="filter-actions-inner">
+                <button type="submit" class="filter-apply">Filtra</button>
+                <a class="filter-clear" href="<%= clearUrl %>">Azzera</a>
+              </div>
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <% snapshots.forEach((snapshot) => { %>
+        <tr>
+          <td><%= snapshot.as_of_date %></td>
+          <td><%= formatEuro(snapshot.amount_cents) %></td>
+          <td><%= snapshot.note || "-" %></td>
+          <td><%= snapshot.inserted_at %></td>
+        </tr>
+        <% }) %>
+        <% if (snapshots.length === 0) { %>
+        <tr>
+          <td colspan="4" class="muted"><%= filtersActive ? "Nessuno snapshot corrisponde ai filtri." : "Nessuno snapshot salvato." %></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </form>
   <%- include("partials/pagination", { pagination }) %>
 </section>
 <%- include("partials/footer") %>

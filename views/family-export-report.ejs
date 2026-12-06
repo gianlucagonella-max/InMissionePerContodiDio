@@ -39,7 +39,12 @@
       </section>
 
       <section>
-        <h2>Elenco spese</h2>
+        <h2>Elenco spese<%= typeof filtersActive !== "undefined" && filtersActive ? " (filtrato)" : "" %></h2>
+        <% if (typeof filtersActive !== "undefined" && filtersActive) { %>
+        <p class="muted">
+          Elenco filtrato: <%= filteredCount %> voci. Il saldo famiglia sopra resta il totale dell'anno intero.
+        </p>
+        <% } %>
         <table>
           <thead>
             <tr>
@@ -60,7 +65,7 @@
             <% }) %>
             <% if (expenses.length === 0) { %>
             <tr>
-              <td colspan="4" class="muted">Nessuna spesa registrata per l'anno selezionato.</td>
+              <td colspan="4" class="muted"><%= typeof filtersActive !== "undefined" && filtersActive ? "Nessuna spesa corrisponde ai filtri." : "Nessuna spesa registrata per l'anno selezionato." %></td>
             </tr>
             <% } %>
           </tbody>
