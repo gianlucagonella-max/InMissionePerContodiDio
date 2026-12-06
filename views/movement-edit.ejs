@@ -1,0 +1,53 @@
+<%- include("partials/header", { title, user }) %>
+<section>
+  <h2>Modifica movimento</h2>
+  <p class="muted page-intro">Aggiorna i campi e conferma con la password di accesso.</p>
+  <% if (formErrors && formErrors.length > 0) { %>
+  <div class="error-box" role="alert" tabindex="-1">
+    <strong>Correggi i seguenti campi:</strong>
+    <ul>
+      <% formErrors.forEach((error) => { %>
+      <li><%= error %></li>
+      <% }) %>
+    </ul>
+  </div>
+  <% } %>
+  <form action="/movimenti/<%= movement.id %>/modifica" method="post" class="grid-form">
+    <%- include("partials/csrf") %>
+    <% if (returnTo) { %>
+    <input type="hidden" name="return_to" value="<%= returnTo %>" />
+    <% } %>
+    <label>Nome voce <input type="text" name="name" value="<%= formData?.name || '' %>" required /></label>
+    <label
+      >Entrata/Uscita
+      <select name="kind" id="movement-kind" required>
+        <option value="entrata" <%= (formData?.kind || 'entrata') === 'entrata' ? 'selected' : '' %>>Entrata</option>
+        <option value="uscita" <%= formData?.kind === 'uscita' ? 'selected' : '' %>>Uscita</option>
+      </select>
+    </label>
+    <label>Data evento <input type="date" name="event_date" value="<%= formData?.event_date || '' %>" required /></label>
+    <label>Descrizione <input type="text" name="description" value="<%= formData?.description || '' %>" /></label>
+    <label>Importo (€) <input type="number" name="amount" step="0.01" min="0" value="<%= formData?.amount || '' %>" required /></label>
+    <label
+      >Categoria
+      <select name="category_id" id="movement-category" required>
+        <% categories.forEach((category) => { %>
+        <option
+          value="<%= category.id %>"
+          data-kind="<%= category.kind %>"
+          <%= String(formData?.category_id || '') === String(category.id) ? 'selected' : '' %>
+        >
+          <%= category.name %>
+        </option>
+        <% }) %>
+      </select>
+    </label>
+    <%- include("partials/password-confirm") %>
+    <div class="form-actions">
+      <button type="submit">Salva modifiche</button>
+      <a class="button-link button-secondary" href="<%= returnTo || '/movimenti' %>">Annulla</a>
+    </div>
+  </form>
+</section>
+<script src="/js/movements.js" defer></script>
+<%- include("partials/footer") %>
