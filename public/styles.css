@@ -234,6 +234,73 @@ button.danger {
   background: linear-gradient(180deg, #b54a4a, #8b2e2e);
 }
 
+.button-secondary {
+  background: linear-gradient(180deg, #6f8791, #4d6671);
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.row-action {
+  display: inline-block;
+  margin-right: 0.55rem;
+  font-weight: 700;
+  text-decoration: underline;
+  color: var(--brand-deep);
+}
+
+.row-action:last-child {
+  margin-right: 0;
+}
+
+.row-action-danger {
+  color: var(--danger);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  grid-column: 1 / -1;
+}
+
+.password-confirm {
+  grid-column: 1 / -1;
+}
+
+.password-confirm-hint {
+  grid-column: 1 / -1;
+  margin: -0.35rem 0 0;
+}
+
+.confirm-summary {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.confirm-summary > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) 1fr;
+  gap: 0.5rem;
+}
+
+.confirm-summary dt {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.confirm-summary dd {
+  margin: 0;
+}
+
 section {
   background: var(--surface);
   backdrop-filter: blur(8px);
