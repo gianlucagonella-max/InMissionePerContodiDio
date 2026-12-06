@@ -12,6 +12,9 @@
     <button type="submit">Aggiorna vista</button>
     <a class="button-link" href="/report/esporta?year=<%= reportYear || 2027 %>">Esporta report annuale (stampa/PDF)</a>
   </form>
+  <p class="muted filter-export-note">
+    L'export annuale include sempre l'intero anno (non i filtri della tabella saldi famiglie sotto).
+  </p>
 </section>
 
 <section class="cards" aria-label="Indicatori principali">
@@ -48,27 +51,57 @@
     Il saldo famiglia rappresenta solo la somma delle spese registrate per ogni
     famiglia nell'anno selezionato.
   </p>
-  <table>
-    <thead>
-      <tr>
-        <th>Famiglia</th>
-        <th>Spese registrate</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% balances = familyBalances || [] %> <% balances.forEach((row) => { %>
-      <tr>
-        <td><%= row.name %></td>
-        <td><%= formatEuro(row.total_expense_cents) %></td>
-      </tr>
-      <% }) %>
-      <% if (balances.length === 0) { %>
-      <tr>
-        <td colspan="2" class="muted">Nessuna famiglia registrata.</td>
-      </tr>
-      <% } %>
-    </tbody>
-  </table>
+  <% if (balanceFiltersActive) { %>
+  <p class="filter-status muted">Filtri attivi sull'elenco famiglie.</p>
+  <% } %>
+  <form method="get" action="/" class="table-filter-form">
+    <input type="hidden" name="year" value="<%= reportYear || 2027 %>" />
+    <table>
+      <thead>
+        <tr>
+          <th>Famiglia</th>
+          <th>Spese registrate</th>
+        </tr>
+        <tr class="filter-row">
+          <th>
+            <label class="filter-label">
+              <span class="visually-hidden">Filtra famiglia</span>
+              <input type="text" name="q_name" value="<%= balanceFilters?.name || '' %>" placeholder="Contiene…" />
+            </label>
+          </th>
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Importo minimo</span>
+                <input type="number" name="q_amount_min" step="0.01" min="0" value="<%= amountFilterDisplay(balanceFilters?.amountMin) %>" placeholder="Min €" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Importo massimo</span>
+                <input type="number" name="q_amount_max" step="0.01" min="0" value="<%= amountFilterDisplay(balanceFilters?.amountMax) %>" placeholder="Max €" />
+              </label>
+              <div class="filter-actions-inner">
+                <button type="submit" class="filter-apply">Filtra</button>
+                <a class="filter-clear" href="<%= balanceClearUrl %>">Azzera</a>
+              </div>
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <% balances = familyBalances || [] %> <% balances.forEach((row) => { %>
+        <tr>
+          <td><%= row.name %></td>
+          <td><%= formatEuro(row.total_expense_cents) %></td>
+        </tr>
+        <% }) %>
+        <% if (balances.length === 0) { %>
+        <tr>
+          <td colspan="2" class="muted"><%= balanceFiltersActive ? "Nessuna famiglia corrisponde ai filtri." : "Nessuna famiglia registrata." %></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </form>
   <%- include("partials/pagination", { pagination: typeof balancesPagination !== "undefined" ? balancesPagination : null }) %>
 </section>
 <%- include("partials/footer") %>

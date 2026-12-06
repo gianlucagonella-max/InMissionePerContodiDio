@@ -49,37 +49,112 @@
 
 <section>
   <h2>Storico movimenti</h2>
-  <table>
-    <thead>
-      <tr>
-        <th>Nome voce</th>
-        <th>Tipo</th>
-        <th>Data evento</th>
-        <th>Descrizione</th>
-        <th>Categoria</th>
-        <th>Importo</th>
-        <th>Data inserimento</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% movements.forEach((movement) => { %>
-      <tr>
-        <td><%= movement.name %></td>
-        <td><span class="kind-pill <%= movement.kind %>"><%= movement.kind %></span></td>
-        <td><%= movement.event_date %></td>
-        <td><%= movement.description %></td>
-        <td><%= movement.category_name %></td>
-        <td><%= formatEuro(movement.amount_cents) %></td>
-        <td><%= movement.inserted_at %></td>
-      </tr>
-      <% }) %>
-      <% if (movements.length === 0) { %>
-      <tr>
-        <td colspan="7" class="muted">Nessun movimento registrato.</td>
-      </tr>
-      <% } %>
-    </tbody>
-  </table>
+  <% if (filtersActive) { %>
+  <p class="filter-status muted">Filtri attivi sull'elenco (paginazione e conteggio sul risultato filtrato).</p>
+  <% } %>
+  <form method="get" action="/movimenti" class="table-filter-form">
+    <table>
+      <thead>
+        <tr>
+          <th>Nome voce</th>
+          <th>Tipo</th>
+          <th>Data evento</th>
+          <th>Descrizione</th>
+          <th>Categoria</th>
+          <th>Importo</th>
+          <th>Data inserimento</th>
+        </tr>
+        <tr class="filter-row">
+          <th>
+            <label class="filter-label">
+              <span class="visually-hidden">Filtra nome</span>
+              <input type="text" name="q_name" value="<%= filters?.name || '' %>" placeholder="Contiene…" />
+            </label>
+          </th>
+          <th>
+            <label class="filter-label">
+              <span class="visually-hidden">Filtra tipo</span>
+              <select name="q_kind">
+                <option value="">Tutti</option>
+                <option value="entrata" <%= filters?.kind === 'entrata' ? 'selected' : '' %>>Entrata</option>
+                <option value="uscita" <%= filters?.kind === 'uscita' ? 'selected' : '' %>>Uscita</option>
+              </select>
+            </label>
+          </th>
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Data da</span>
+                <input type="date" name="q_date_from" value="<%= filters?.dateFrom || '' %>" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Data a</span>
+                <input type="date" name="q_date_to" value="<%= filters?.dateTo || '' %>" />
+              </label>
+            </div>
+          </th>
+          <th>
+            <label class="filter-label">
+              <span class="visually-hidden">Filtra descrizione</span>
+              <input type="text" name="q_description" value="<%= filters?.description || '' %>" placeholder="Contiene…" />
+            </label>
+          </th>
+          <th>
+            <label class="filter-label">
+              <span class="visually-hidden">Filtra categoria</span>
+              <input type="text" name="q_category" value="<%= filters?.category || '' %>" placeholder="Contiene…" />
+            </label>
+          </th>
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Importo minimo</span>
+                <input type="number" name="q_amount_min" step="0.01" min="0" value="<%= amountFilterDisplay(filters?.amountMin) %>" placeholder="Min €" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Importo massimo</span>
+                <input type="number" name="q_amount_max" step="0.01" min="0" value="<%= amountFilterDisplay(filters?.amountMax) %>" placeholder="Max €" />
+              </label>
+            </div>
+          </th>
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Inserito da</span>
+                <input type="date" name="q_inserted_from" value="<%= filters?.insertedFrom || '' %>" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Inserito a</span>
+                <input type="date" name="q_inserted_to" value="<%= filters?.insertedTo || '' %>" />
+              </label>
+              <div class="filter-actions-inner">
+                <button type="submit" class="filter-apply">Filtra</button>
+                <a class="filter-clear" href="<%= clearUrl %>">Azzera</a>
+              </div>
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <% movements.forEach((movement) => { %>
+        <tr>
+          <td><%= movement.name %></td>
+          <td><span class="kind-pill <%= movement.kind %>"><%= movement.kind %></span></td>
+          <td><%= movement.event_date %></td>
+          <td><%= movement.description %></td>
+          <td><%= movement.category_name %></td>
+          <td><%= formatEuro(movement.amount_cents) %></td>
+          <td><%= movement.inserted_at %></td>
+        </tr>
+        <% }) %>
+        <% if (movements.length === 0) { %>
+        <tr>
+          <td colspan="7" class="muted"><%= filtersActive ? "Nessun movimento corrisponde ai filtri." : "Nessun movimento registrato." %></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </form>
   <%- include("partials/pagination", { pagination }) %>
 </section>
 <script src="/js/movements.js" defer></script>

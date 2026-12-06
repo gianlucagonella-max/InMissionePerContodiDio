@@ -21,11 +21,16 @@
     <button type="submit">Aggiorna vista</button>
     <a
       class="button-link"
-      href="/famiglie/<%= family.id %>/report/esporta?year=<%= reportYear %>"
+      href="<%= exportUrl || `/famiglie/${family.id}/report/esporta?year=${reportYear}` %>"
       >Esporta scheda (stampa/PDF)</a
     >
     <a class="button-link" href="/famiglie">Torna a Famiglie</a>
   </form>
+  <% if (filtersActive) { %>
+  <p class="muted filter-export-note">
+    L'export usa l'elenco filtrato (saldo famiglia resta il totale anno intero).
+  </p>
+  <% } %>
 </section>
 
 <section>
@@ -44,31 +49,79 @@
 
 <section>
   <h3>Elenco spese <%= reportYear %></h3>
-  <table>
-    <thead>
-      <tr>
-        <th>Data</th>
-        <th>Descrizione / nota</th>
-        <th>Categoria</th>
-        <th>Importo</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% expenses.forEach((expense) => { %>
-      <tr>
-        <td><%= expense.event_date %></td>
-        <td><%= expense.description || "—" %></td>
-        <td><%= expense.category_name || "—" %></td>
-        <td><%= formatEuro(expense.amount_cents) %></td>
-      </tr>
-      <% }) %>
-      <% if (expenses.length === 0) { %>
-      <tr>
-        <td colspan="4" class="muted">Nessuna spesa registrata per l'anno selezionato.</td>
-      </tr>
-      <% } %>
-    </tbody>
-  </table>
+  <% if (filtersActive) { %>
+  <p class="filter-status muted">Filtri attivi sull'elenco (<%= filteredCount %> risultati).</p>
+  <% } %>
+  <form method="get" action="/famiglie/<%= family.id %>/report" class="table-filter-form">
+    <input type="hidden" name="year" value="<%= reportYear %>" />
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Descrizione / nota</th>
+          <th>Categoria</th>
+          <th>Importo</th>
+        </tr>
+        <tr class="filter-row">
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Data da</span>
+                <input type="date" name="q_date_from" value="<%= filters?.dateFrom || '' %>" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Data a</span>
+                <input type="date" name="q_date_to" value="<%= filters?.dateTo || '' %>" />
+              </label>
+            </div>
+          </th>
+          <th>
+            <label class="filter-label">
+              <span class="visually-hidden">Filtra descrizione</span>
+              <input type="text" name="q_description" value="<%= filters?.description || '' %>" placeholder="Contiene…" />
+            </label>
+          </th>
+          <th>
+            <label class="filter-label">
+              <span class="visually-hidden">Filtra categoria</span>
+              <input type="text" name="q_category" value="<%= filters?.category || '' %>" placeholder="Contiene…" />
+            </label>
+          </th>
+          <th>
+            <div class="filter-range">
+              <label class="filter-label">
+                <span class="visually-hidden">Importo minimo</span>
+                <input type="number" name="q_amount_min" step="0.01" min="0" value="<%= amountFilterDisplay(filters?.amountMin) %>" placeholder="Min €" />
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Importo massimo</span>
+                <input type="number" name="q_amount_max" step="0.01" min="0" value="<%= amountFilterDisplay(filters?.amountMax) %>" placeholder="Max €" />
+              </label>
+              <div class="filter-actions-inner">
+                <button type="submit" class="filter-apply">Filtra</button>
+                <a class="filter-clear" href="<%= clearUrl %>">Azzera</a>
+              </div>
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <% expenses.forEach((expense) => { %>
+        <tr>
+          <td><%= expense.event_date %></td>
+          <td><%= expense.description || "—" %></td>
+          <td><%= expense.category_name || "—" %></td>
+          <td><%= formatEuro(expense.amount_cents) %></td>
+        </tr>
+        <% }) %>
+        <% if (expenses.length === 0) { %>
+        <tr>
+          <td colspan="4" class="muted"><%= filtersActive ? "Nessuna spesa corrisponde ai filtri." : "Nessuna spesa registrata per l'anno selezionato." %></td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </form>
   <%- include("partials/pagination", { pagination }) %>
 </section>
 
